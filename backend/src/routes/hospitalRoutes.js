@@ -1,0 +1,53 @@
+import { Router } from 'express';
+import {
+  requireAuth,
+  requireRole,
+  requireHospitalAccess,
+  verifyCsrf,
+} from '../middleware/authMiddleware.js';
+import {
+  getHospitalOverviewHandler,
+  getHospitalProfileHandler,
+  patchHospitalProfileHandler,
+  patchHospitalResourceHandler,
+  confirmAllResourcesHandler,
+  putHospitalBloodHandler,
+  listDepartmentsHandler,
+  createDepartmentHandler,
+  updateDepartmentHandler,
+  deleteDepartmentHandler,
+  listStaffHandler,
+  createStaffHandler,
+  toggleStaffActiveHandler,
+  deleteStaffHandler,
+} from '../controllers/hospitalController.js';
+
+const router = Router();
+
+router.use(
+  '/hospital',
+  requireAuth,
+  requireRole('HOSPITAL_ADMIN', 'HOSPITAL_STAFF'),
+  requireHospitalAccess,
+  verifyCsrf
+);
+
+router.get('/hospital/overview', getHospitalOverviewHandler);
+router.get('/hospital/profile', getHospitalProfileHandler);
+router.patch('/hospital/profile', requireRole('HOSPITAL_ADMIN'), patchHospitalProfileHandler);
+
+router.patch('/hospital/resources/:type', patchHospitalResourceHandler);
+router.post('/hospital/resources/confirm-all', confirmAllResourcesHandler);
+router.put('/hospital/blood', putHospitalBloodHandler);
+
+router.get('/hospital/departments', listDepartmentsHandler);
+router.post('/hospital/departments', requireRole('HOSPITAL_ADMIN'), createDepartmentHandler);
+router.patch('/hospital/departments/:id', requireRole('HOSPITAL_ADMIN'), updateDepartmentHandler);
+router.delete('/hospital/departments/:id', requireRole('HOSPITAL_ADMIN'), deleteDepartmentHandler);
+
+router.get('/hospital/staff', requireRole('HOSPITAL_ADMIN'), listStaffHandler);
+router.post('/hospital/staff', requireRole('HOSPITAL_ADMIN'), createStaffHandler);
+router.patch('/hospital/staff/:id', requireRole('HOSPITAL_ADMIN'), toggleStaffActiveHandler);
+router.delete('/hospital/staff/:id', requireRole('HOSPITAL_ADMIN'), deleteStaffHandler);
+
+export default router;

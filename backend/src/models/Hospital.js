@@ -1,0 +1,36 @@
+import mongoose from 'mongoose';
+
+const hospitalSchema = new mongoose.Schema(
+  {
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, required: true, trim: true },
+    type: {
+      type: String,
+      enum: ['government', 'private', 'trust'],
+      required: true,
+    },
+    city_id: { type: mongoose.Schema.Types.ObjectId, ref: 'City', required: true },
+    address: { type: String, required: true, trim: true },
+    pincode: { type: String, required: true, trim: true },
+    location: {
+      type: { type: String, enum: ['Point'], default: 'Point', required: true },
+      coordinates: { type: [Number], required: true }, // [longitude, latitude]
+    },
+    phone: { type: String, required: true, trim: true },
+    emergency_phone: { type: String, required: true, trim: true },
+    is_24x7: { type: Boolean, default: true },
+    status: {
+      type: String,
+      enum: ['pending', 'approved', 'suspended'],
+      default: 'pending',
+    },
+    trust_score: { type: Number, default: 100, min: 0, max: 100 },
+  },
+  { timestamps: true }
+);
+
+hospitalSchema.index({ location: '2dsphere' });
+hospitalSchema.index({ city_id: 1, status: 1 });
+hospitalSchema.index({ pincode: 1, status: 1 });
+
+export default mongoose.model('Hospital', hospitalSchema);

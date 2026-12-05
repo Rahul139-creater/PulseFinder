@@ -1,0 +1,47 @@
+import { Router } from 'express';
+import { requireAuth, requireRole, verifyCsrf } from '../middleware/authMiddleware.js';
+import {
+  getSuperHealthHandler,
+  listSuperHospitalsHandler,
+  createSuperHospitalHandler,
+  patchSuperHospitalStatusHandler,
+  deleteSuperHospitalHandler,
+  listSuperUsersHandler,
+  createSuperUserHandler,
+  toggleSuperUserActiveHandler,
+  listSuperCitiesHandler,
+  createSuperCityHandler,
+  listAuditLogsHandler,
+  listAnnouncementsHandler,
+  createAnnouncementHandler,
+  deleteAnnouncementHandler,
+  getSuperSettingsHandler,
+  patchSuperSettingsHandler,
+} from '../controllers/superController.js';
+
+const router = Router();
+
+router.use('/super', requireAuth, requireRole('SUPER_ADMIN'), verifyCsrf);
+
+router.get('/super/health', getSuperHealthHandler);
+router.get('/super/hospitals', listSuperHospitalsHandler);
+router.post('/super/hospitals', createSuperHospitalHandler);
+router.patch('/super/hospitals/:id/status', patchSuperHospitalStatusHandler);
+router.delete('/super/hospitals/:id', deleteSuperHospitalHandler);
+
+router.get('/super/users', listSuperUsersHandler);
+router.post('/super/users', createSuperUserHandler);
+router.patch('/super/users/:id/toggle', toggleSuperUserActiveHandler);
+
+router.get('/super/cities', listSuperCitiesHandler);
+router.post('/super/cities', createSuperCityHandler);
+
+router.get('/super/audit-logs', listAuditLogsHandler);
+router.get('/super/announcements', listAnnouncementsHandler);
+router.post('/super/announcements', createAnnouncementHandler);
+router.delete('/super/announcements/:id', deleteAnnouncementHandler);
+
+router.get('/super/settings', getSuperSettingsHandler);
+router.patch('/super/settings', patchSuperSettingsHandler);
+
+export default router;
