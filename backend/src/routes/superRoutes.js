@@ -17,6 +17,8 @@ import {
   deleteAnnouncementHandler,
   getSuperSettingsHandler,
   patchSuperSettingsHandler,
+  listSuperReportsHandler,
+  patchSuperReportHandler,
 } from '../controllers/superController.js';
 
 const router = Router();
@@ -43,5 +45,8 @@ router.delete('/super/announcements/:id', deleteAnnouncementHandler);
 
 router.get('/super/settings', getSuperSettingsHandler);
 router.patch('/super/settings', patchSuperSettingsHandler);
+
+router.get('/super/reports', listSuperReportsHandler);
+router.patch('/super/reports/:id', patchSuperReportHandler);
 
 export default router;

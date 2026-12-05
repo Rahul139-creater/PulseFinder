@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { PhoneCall, Navigation, ArrowLeft, AlertTriangle, Stethoscope, Droplet } from 'lucide-react';
+import { PhoneCall, Navigation, ArrowLeft, AlertTriangle, Stethoscope, Droplet, Clock, Flag } from 'lucide-react';
 import { fetchHospitalDetail } from '../services/publicApi';
+import api from '../services/api';
 import { useSocket } from '../context/SocketContext';
 import { FreshnessBadge, OpenStatusBadge, TrustBadge } from '../components/StatusBadges';
 
@@ -18,10 +19,32 @@ const RESOURCE_LABEL_KEYS = {
 export default function HospitalDetailPage() {
   const { t, i18n } = useTranslation();
   const { slug } = useParams();
+  const navigate = useNavigate();
   const socket = useSocket();
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Bed Hold + I am coming modal state
+  const [holdOpen, setHoldOpen] = useState(false);
+  const [holdForm, setHoldForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    otp: '',
+    resource_type: 'icu',
+    eta_min: 15,
+    note: '',
+  });
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [holdErr, setHoldErr] = useState('');
+
+  // Report wrong info modal state
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportForm, setReportForm] = useState({ reason: 'no_beds_available', note: '' });
+  const [reportMsg, setReportMsg] = useState('');
 
   useEffect(() => {
     setLoading(true);
@@ -79,6 +102,62 @@ export default function HospitalDetailPage() {
       ? t(`hospitals_hi.${hospital.slug}`, { defaultValue: hospital.name })
       : hospital.name;
 
+  async function handleSendOtp() {
+    setHoldErr('');
+    setSendingOtp(true);
+    try {
+      await api.post('/otp/send', { email: holdForm.email });
+      setOtpSent(true);
+    } catch (err) {
+      setHoldErr(err.response?.data?.error || 'Could not send OTP to email');
+    } finally {
+      setSendingOtp(false);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    setHoldErr('');
+    try {
+      await api.post('/otp/verify', { email: holdForm.email, otp: holdForm.otp });
+      setOtpVerified(true);
+    } catch (err) {
+      setHoldErr(err.response?.data?.error || 'Invalid OTP');
+    }
+  }
+
+  async function handleHoldSubmit(e) {
+    e.preventDefault();
+    setHoldErr('');
+    try {
+      const { data } = await api.post('/bed-requests', {
+        hospital_id: hospital._id,
+        resource_type: holdForm.resource_type,
+        patient_name: holdForm.name,
+        patient_email: holdForm.email,
+        patient_phone: holdForm.phone,
+        eta_min: Number(holdForm.eta_min),
+        note: holdForm.note,
+      });
+      navigate(`/request/${data.request.tracking_code}`);
+    } catch (err) {
+      setHoldErr(err.response?.data?.error || 'Could not submit bed hold');
+    }
+  }
+
+  async function handleReportSubmit(e) {
+    e.preventDefault();
+    await api.post('/reports', {
+      hospital_id: hospital._id,
+      reason: reportForm.reason,
+      note: reportForm.note,
+    });
+    setReportMsg('Thank you. Your report has been sent for review.');
+    setTimeout(() => {
+      setReportOpen(false);
+      setReportMsg('');
+    }, 1500);
+  }
+
   return (
     <div className="space-y-5">
       <Link
@@ -112,23 +191,39 @@ export default function HospitalDetailPage() {
           {t('disclaimer')}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <a
             href={`tel:${hospital.emergency_phone || hospital.phone}`}
-            className="min-h-12 px-4 rounded-xl bg-[#1D4ED8] text-white font-bold flex items-center justify-center gap-2 hover:bg-blue-800"
+            className="min-h-12 px-4 rounded-xl bg-[#1D4ED8] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-blue-800"
           >
-            <PhoneCall className="w-5 h-5" />
-            <span>{t('call_emergency')} ({hospital.emergency_phone || hospital.phone})</span>
+            <PhoneCall className="w-4 h-4 shrink-0" />
+            <span>{t('call_emergency')}</span>
           </a>
           <a
             href={directionsUrl}
             target="_blank"
             rel="noreferrer"
-            className="min-h-12 px-4 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold flex items-center justify-center gap-2 hover:bg-slate-50"
+            className="min-h-12 px-4 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold text-sm flex items-center justify-center gap-2 hover:bg-slate-50"
           >
-            <Navigation className="w-5 h-5 text-[#1D4ED8]" />
-            <span>{t('open_maps')}</span>
+            <Navigation className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+            <span>{t('directions')}</span>
           </a>
+          <button
+            type="button"
+            onClick={() => setHoldOpen(true)}
+            className="min-h-12 px-4 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm flex items-center justify-center gap-2"
+          >
+            <Clock className="w-4 h-4 shrink-0" />
+            <span>Hold Bed / I am Coming</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="min-h-12 px-4 rounded-xl border border-amber-300 bg-amber-50 text-[#B45309] font-bold text-sm flex items-center justify-center gap-2 hover:bg-amber-100"
+          >
+            <Flag className="w-4 h-4 shrink-0" />
+            <span>Report</span>
+          </button>
         </div>
       </section>
 
@@ -236,6 +331,183 @@ export default function HospitalDetailPage() {
           </div>
         </section>
       </div>
+
+      {/* Hold Bed Modal */}
+      {holdOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleHoldSubmit} className="bg-white rounded-2xl p-6 max-w-md w-full space-y-3.5 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">Hold Bed &amp; Pre-Arrival Alert</h3>
+            <p className="text-xs text-slate-600">
+              Hospital has 5 min to accept. Once accepted, 1 unit is held for 30 min.
+            </p>
+            {holdErr && <p className="text-xs text-[#DC2626] font-semibold">{holdErr}</p>}
+
+            <input
+              type="text"
+              required
+              placeholder="Patient full name"
+              value={holdForm.name}
+              onChange={(e) => setHoldForm({ ...holdForm, name: e.target.value })}
+              className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
+            />
+            <input
+              type="text"
+              required
+              placeholder="Phone number (10 digits)"
+              value={holdForm.phone}
+              onChange={(e) => setHoldForm({ ...holdForm, phone: e.target.value })}
+              className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
+            />
+
+            <div className="flex gap-2">
+              <input
+                type="email"
+                required
+                disabled={otpVerified}
+                placeholder="Email for OTP verification"
+                value={holdForm.email}
+                onChange={(e) => setHoldForm({ ...holdForm, email: e.target.value })}
+                className="flex-1 min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
+              />
+              {!otpVerified && (
+                <button
+                  type="button"
+                  disabled={sendingOtp || !holdForm.email}
+                  onClick={handleSendOtp}
+                  className="min-h-10 px-3 rounded-lg bg-[#1D4ED8] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {sendingOtp ? 'Sending...' : otpSent ? 'Resend' : 'Send OTP'}
+                </button>
+              )}
+            </div>
+
+            {otpSent && !otpVerified && (
+              <div className="space-y-1.5">
+                <p className="text-xs text-emerald-700 font-medium">
+                  OTP sent to <strong>{holdForm.email}</strong>. Please check your inbox.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="Enter 6-digit OTP"
+                    value={holdForm.otp}
+                    onChange={(e) => setHoldForm({ ...holdForm, otp: e.target.value })}
+                    className="flex-1 min-h-10 px-3 rounded-lg border border-slate-300 text-sm font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleVerifyOtp}
+                    className="min-h-10 px-3 rounded-lg bg-[#15803D] text-white text-xs font-bold"
+                  >
+                    Verify OTP
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {otpVerified && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={holdForm.resource_type}
+                    onChange={(e) => setHoldForm({ ...holdForm, resource_type: e.target.value })}
+                    className="min-h-10 px-3 rounded-lg border border-slate-300 text-sm uppercase"
+                  >
+                    <option value="icu">ICU</option>
+                    <option value="ventilator">Ventilator</option>
+                    <option value="oxygen">Oxygen</option>
+                    <option value="general">General</option>
+                    <option value="nicu">NICU</option>
+                    <option value="emergency">Emergency</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={holdForm.eta_min}
+                    onChange={(e) => setHoldForm({ ...holdForm, eta_min: e.target.value })}
+                    placeholder="ETA (min)"
+                    className="min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={holdForm.note}
+                  onChange={(e) => setHoldForm({ ...holdForm, note: e.target.value })}
+                  placeholder="Optional note (e.g. Trauma patient)"
+                  className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                />
+              </>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setHoldOpen(false)}
+                className="min-h-10 px-4 rounded-lg border border-slate-300 text-sm font-semibold"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={!otpVerified}
+                className="flex-1 min-h-10 rounded-lg bg-[#15803D] text-white text-sm font-bold disabled:opacity-40"
+              >
+                Send Hold Request
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Report Wrong Info Modal */}
+      {reportOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleReportSubmit} className="bg-white rounded-2xl p-6 max-w-md w-full space-y-3.5 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">Report Wrong Information</h3>
+            {reportMsg ? (
+              <p className="text-sm font-semibold text-[#15803D]">{reportMsg}</p>
+            ) : (
+              <>
+                <select
+                  value={reportForm.reason}
+                  onChange={(e) => setReportForm({ ...reportForm, reason: e.target.value })}
+                  className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                >
+                  <option value="no_beds_available">No beds available at hospital</option>
+                  <option value="wrong_phone">Phone number not reachable / wrong</option>
+                  <option value="closed">Hospital/department closed</option>
+                  <option value="wrong_blood_stock">Wrong blood stock info</option>
+                  <option value="other">Other</option>
+                </select>
+                <textarea
+                  rows={3}
+                  value={reportForm.note}
+                  onChange={(e) => setReportForm({ ...reportForm, note: e.target.value })}
+                  placeholder="Additional details..."
+                  className="w-full p-3 rounded-lg border border-slate-300 text-sm"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(false)}
+                    className="min-h-10 px-4 rounded-lg border border-slate-300 text-sm font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 min-h-10 rounded-lg bg-[#B45309] text-white text-sm font-bold"
+                  >
+                    Submit Report
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
+        </div>
+      )}
     </div>
   );
 }

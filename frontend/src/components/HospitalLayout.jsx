@@ -8,6 +8,8 @@ import {
   Building2,
   LogOut,
   ExternalLink,
+  Clock,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,6 +21,8 @@ export default function HospitalLayout({ children }) {
   const navItems = [
     { to: '/hospital', label: 'Overview', icon: LayoutDashboard },
     { to: '/hospital/resources', label: 'Beds & O2', icon: BedDouble },
+    { to: '/hospital/requests', label: 'Requests', icon: Clock },
+    { to: '/hospital/referrals', label: 'Referrals', icon: ArrowLeftRight },
     { to: '/hospital/blood', label: 'Blood', icon: Droplet },
     ...(user?.role === 'HOSPITAL_ADMIN'
       ? [

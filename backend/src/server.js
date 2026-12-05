@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
 import { setIO } from './sockets/socketManager.js';
+import { startCronJobs } from './jobs/cronJobs.js';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -30,6 +31,7 @@ async function start() {
     try {
       await connectDB();
       console.log('[DB] Connected to MongoDB');
+      startCronJobs();
     } catch (err) {
       console.error('[DB] Failed to connect:', err.message);
     }

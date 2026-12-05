@@ -6,12 +6,15 @@ import {
   BloodStock,
   Department,
   User,
+  BedRequest,
+  Referral,
   RESOURCE_TYPES,
   BLOOD_GROUPS,
   BLOOD_COMPONENTS,
   EMERGENCY_TYPES,
 } from '../models/index.js';
 import { computeFreshness } from '../services/hospitalQueryService.js';
+import { acceptBedHoldRequest, updateBedRequestStatus } from '../services/bedHoldService.js';
 import { emitEvent } from '../sockets/socketManager.js';
 import { logAudit } from '../services/auditService.js';
 
@@ -354,6 +357,119 @@ export async function deleteStaffHandler(req, res, next) {
     });
     if (!deleted) return res.status(404).json({ error: 'Staff member not found' });
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listHospitalRequestsHandler(req, res, next) {
+  try {
+    const requests = await BedRequest.find({ hospital_id: req.user.hospital_id })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+    res.json({ requests });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const requestActionSchema = z.object({
+  action: z.enum(['accept', 'reject', 'arrive', 'cancel']),
+});
+
+export async function patchHospitalRequestHandler(req, res, next) {
+  try {
+    const parsed = requestActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid request action' });
+    }
+    const { action } = parsed.data;
+    if (action === 'accept') {
+      const result = await acceptBedHoldRequest(req.params.id, req.user.hospital_id, req.user._id);
+      return res.json(result);
+    }
+    const updated = await updateBedRequestStatus(req.params.id, req.user.hospital_id, action);
+    res.json({ request: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const referralCreateSchema = z.object({
+  to_hospital_id: z.string().min(10),
+  resource_type: z.enum(RESOURCE_TYPES),
+  note: z.string().trim().max(300).default(''),
+});
+
+const referralPatchSchema = z.object({
+  status: z.enum(['accepted', 'rejected', 'completed']),
+});
+
+export async function listHospitalReferralsHandler(req, res, next) {
+  try {
+    const hospitalId = req.user.hospital_id;
+    const [incoming, outgoing, otherHospitals] = await Promise.all([
+      Referral.find({ to_hospital_id: hospitalId })
+        .populate('from_hospital_id', 'name slug phone emergency_phone')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Referral.find({ from_hospital_id: hospitalId })
+        .populate('to_hospital_id', 'name slug phone emergency_phone')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Hospital.find({ _id: { $ne: hospitalId }, status: 'approved' })
+        .select('name slug')
+        .sort({ name: 1 })
+        .lean(),
+    ]);
+    res.json({ incoming, outgoing, otherHospitals });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createHospitalReferralHandler(req, res, next) {
+  try {
+    const parsed = referralCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid referral payload' });
+    }
+    if (String(parsed.data.to_hospital_id) === String(req.user.hospital_id)) {
+      return res.status(400).json({ error: 'Cannot refer to your own hospital' });
+    }
+    const target = await Hospital.findOne({ _id: parsed.data.to_hospital_id, status: 'approved' }).lean();
+    if (!target) {
+      return res.status(404).json({ error: 'Target approved hospital not found' });
+    }
+    const referral = await Referral.create({
+      from_hospital_id: req.user.hospital_id,
+      to_hospital_id: parsed.data.to_hospital_id,
+      resource_type: parsed.data.resource_type,
+      note: parsed.data.note,
+      status: 'pending',
+    });
+    res.status(201).json({ referral });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function patchHospitalReferralHandler(req, res, next) {
+  try {
+    const parsed = referralPatchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid referral status' });
+    }
+    const referral = await Referral.findOneAndUpdate(
+      { _id: req.params.id, to_hospital_id: req.user.hospital_id },
+      { $set: { status: parsed.data.status } },
+      { new: true }
+    ).lean();
+    if (!referral) {
+      return res.status(404).json({ error: 'Incoming referral not found for your hospital' });
+    }
+    res.json({ referral });
   } catch (err) {
     next(err);
   }

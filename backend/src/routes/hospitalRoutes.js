@@ -20,6 +20,11 @@ import {
   createStaffHandler,
   toggleStaffActiveHandler,
   deleteStaffHandler,
+  listHospitalRequestsHandler,
+  patchHospitalRequestHandler,
+  listHospitalReferralsHandler,
+  createHospitalReferralHandler,
+  patchHospitalReferralHandler,
 } from '../controllers/hospitalController.js';
 
 const router = Router();
@@ -49,5 +54,12 @@ router.get('/hospital/staff', requireRole('HOSPITAL_ADMIN'), listStaffHandler);
 router.post('/hospital/staff', requireRole('HOSPITAL_ADMIN'), createStaffHandler);
 router.patch('/hospital/staff/:id', requireRole('HOSPITAL_ADMIN'), toggleStaffActiveHandler);
 router.delete('/hospital/staff/:id', requireRole('HOSPITAL_ADMIN'), deleteStaffHandler);
+
+router.get('/hospital/requests', listHospitalRequestsHandler);
+router.patch('/hospital/requests/:id', patchHospitalRequestHandler);
+
+router.get('/hospital/referrals', listHospitalReferralsHandler);
+router.post('/hospital/referrals', createHospitalReferralHandler);
+router.patch('/hospital/referrals/:id', patchHospitalReferralHandler);
 
 export default router;

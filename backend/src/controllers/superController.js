@@ -376,3 +376,71 @@ export async function patchSuperSettingsHandler(req, res, next) {
     next(err);
   }
 }
+
+export async function listSuperReportsHandler(req, res, next) {
+  try {
+    const filter = {};
+    if (req.query.status) filter.status = req.query.status;
+    const reports = await Report.find(filter)
+      .populate('hospital_id', 'name slug trust_score')
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ reports });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const reportPatchSchema = z.object({
+  status: z.enum(['verified', 'dismissed']),
+});
+
+export async function patchSuperReportHandler(req, res, next) {
+  try {
+    const parsed = reportPatchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid report status' });
+    }
+    const report = await Report.findById(req.params.id);
+    if (!report) return res.status(404).json({ error: 'Report not found' });
+    if (report.status !== 'open') {
+      return res.status(409).json({ error: `Report already ${report.status}` });
+    }
+
+    report.status = parsed.data.status;
+    report.resolved_by = req.user._id;
+    await report.save();
+
+    let updatedHospital = null;
+    if (parsed.data.status === 'verified') {
+      const hosp = await Hospital.findById(report.hospital_id);
+      if (hosp) {
+        const beforeScore = hosp.trust_score;
+        hosp.trust_score = Math.max(0, (hosp.trust_score ?? 100) - 10);
+        await hosp.save();
+        updatedHospital = hosp;
+
+        await logAudit({
+          actorId: req.user._id,
+          action: 'super.report.verify',
+          entity: 'Hospital',
+          entityId: hosp._id,
+          before: { trust_score: beforeScore },
+          after: { trust_score: hosp.trust_score, report_id: report._id },
+        });
+      }
+    } else {
+      await logAudit({
+        actorId: req.user._id,
+        action: 'super.report.dismiss',
+        entity: 'Report',
+        entityId: report._id,
+        after: { status: 'dismissed' },
+      });
+    }
+
+    res.json({ report, hospital: updatedHospital });
+  } catch (err) {
+    next(err);
+  }
+}

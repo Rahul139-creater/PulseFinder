@@ -5,6 +5,8 @@ const bedRequestSchema = new mongoose.Schema(
   {
     hospital_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Hospital', required: true },
     resource_type: { type: String, enum: RESOURCE_TYPES, required: true },
+    patient_name: { type: String, default: '', trim: true },
+    patient_email: { type: String, default: '', trim: true, lowercase: true },
     patient_phone: { type: String, required: true, trim: true },
     eta_min: { type: Number, min: 1, max: 180, default: 15 },
     status: {
