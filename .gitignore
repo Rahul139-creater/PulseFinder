@@ -8,3 +8,4 @@ playwright-report/
 test-results/
 *.log
 .DS_Store
+PulseFinder_Build_Spec.pdf
