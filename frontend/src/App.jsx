@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { LocationProvider } from './context/LocationContext';
@@ -6,6 +6,7 @@ import PublicLayout from './components/PublicLayout';
 import HospitalLayout from './components/HospitalLayout';
 import SuperLayout from './components/SuperLayout';
 import ProtectedRoute from './components/ProtectedRoute';
+import GuestRoute from './components/GuestRoute';
 
 import HomePage from './pages/HomePage';
 import SosPage from './pages/SosPage';
@@ -13,8 +14,13 @@ import SearchPage from './pages/SearchPage';
 import HospitalDetailPage from './pages/HospitalDetailPage';
 import BloodSearchPage from './pages/BloodSearchPage';
 import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import VerifyOtpPage from './pages/VerifyOtpPage';
+import AuthCallbackPage from './pages/AuthCallbackPage';
+import AccountPage from './pages/AccountPage';
 import RequestTrackingPage from './pages/RequestTrackingPage';
 import DevInboxPage from './pages/DevInboxPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 import HospitalOverviewPage from './pages/hospital/HospitalOverviewPage';
 import HospitalResourcesPage from './pages/hospital/HospitalResourcesPage';
@@ -32,6 +38,42 @@ import SuperAuditPage from './pages/super/SuperAuditPage';
 import SuperSettingsPage from './pages/super/SuperSettingsPage';
 import SuperReportsPage from './pages/super/SuperReportsPage';
 
+function PublicShell() {
+  return (
+    <PublicLayout>
+      <Outlet />
+    </PublicLayout>
+  );
+}
+
+function HospitalShell() {
+  return (
+    <ProtectedRoute roles={['HOSPITAL_ADMIN', 'HOSPITAL_STAFF']}>
+      <HospitalLayout>
+        <Outlet />
+      </HospitalLayout>
+    </ProtectedRoute>
+  );
+}
+
+function HospitalAdminOnly() {
+  return (
+    <ProtectedRoute roles={['HOSPITAL_ADMIN']}>
+      <Outlet />
+    </ProtectedRoute>
+  );
+}
+
+function SuperShell() {
+  return (
+    <ProtectedRoute roles={['SUPER_ADMIN']}>
+      <SuperLayout>
+        <Outlet />
+      </SuperLayout>
+    </ProtectedRoute>
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -39,134 +81,60 @@ export default function App() {
         <LocationProvider>
           <BrowserRouter>
             <Routes>
-              {/* Login */}
-              <Route path="/login" element={<LoginPage />} />
+              {/* Guest-Only Auth Routes */}
+              <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+              <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+              <Route path="/verify-otp" element={<GuestRoute><VerifyOtpPage /></GuestRoute>} />
+
+              {/* OAuth Callbacks */}
+              <Route path="/auth/callback" element={<AuthCallbackPage />} />
+              <Route path="/auth/google/callback" element={<AuthCallbackPage />} />
+
+              {/* Dev Mock Inbox */}
               <Route path="/dev-inbox" element={<DevInboxPage />} />
 
-              {/* Hospital Admin / Staff */}
-              <Route
-                path="/hospital"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN', 'HOSPITAL_STAFF']}>
-                    <HospitalLayout><HospitalOverviewPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/resources"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN', 'HOSPITAL_STAFF']}>
-                    <HospitalLayout><HospitalResourcesPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/blood"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN', 'HOSPITAL_STAFF']}>
-                    <HospitalLayout><HospitalBloodPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/requests"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN', 'HOSPITAL_STAFF']}>
-                    <HospitalLayout><HospitalRequestsPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/referrals"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN', 'HOSPITAL_STAFF']}>
-                    <HospitalLayout><HospitalReferralsPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/departments"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN']}>
-                    <HospitalLayout><HospitalDepartmentsPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/staff"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN']}>
-                    <HospitalLayout><HospitalStaffPage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/hospital/profile"
-                element={
-                  <ProtectedRoute roles={['HOSPITAL_ADMIN']}>
-                    <HospitalLayout><HospitalProfilePage /></HospitalLayout>
-                  </ProtectedRoute>
-                }
-              />
+              {/* Hospital Admin / Staff Portal */}
+              <Route path="/hospital" element={<HospitalShell />}>
+                <Route index element={<HospitalOverviewPage />} />
+                <Route path="resources" element={<HospitalResourcesPage />} />
+                <Route path="blood" element={<HospitalBloodPage />} />
+                <Route path="requests" element={<HospitalRequestsPage />} />
+                <Route path="referrals" element={<HospitalReferralsPage />} />
+                <Route element={<HospitalAdminOnly />}>
+                  <Route path="departments" element={<HospitalDepartmentsPage />} />
+                  <Route path="staff" element={<HospitalStaffPage />} />
+                  <Route path="profile" element={<HospitalProfilePage />} />
+                </Route>
+              </Route>
 
-              {/* Super Admin */}
-              <Route
-                path="/super"
-                element={
-                  <ProtectedRoute roles={['SUPER_ADMIN']}>
-                    <SuperLayout><SuperOverviewPage /></SuperLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/super/hospitals"
-                element={
-                  <ProtectedRoute roles={['SUPER_ADMIN']}>
-                    <SuperLayout><SuperHospitalsPage /></SuperLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/super/reports"
-                element={
-                  <ProtectedRoute roles={['SUPER_ADMIN']}>
-                    <SuperLayout><SuperReportsPage /></SuperLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/super/users"
-                element={
-                  <ProtectedRoute roles={['SUPER_ADMIN']}>
-                    <SuperLayout><SuperUsersPage /></SuperLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/super/audit"
-                element={
-                  <ProtectedRoute roles={['SUPER_ADMIN']}>
-                    <SuperLayout><SuperAuditPage /></SuperLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/super/settings"
-                element={
-                  <ProtectedRoute roles={['SUPER_ADMIN']}>
-                    <SuperLayout><SuperSettingsPage /></SuperLayout>
-                  </ProtectedRoute>
-                }
-              />
+              {/* Super Admin Portal */}
+              <Route path="/super" element={<SuperShell />}>
+                <Route index element={<SuperOverviewPage />} />
+                <Route path="hospitals" element={<SuperHospitalsPage />} />
+                <Route path="reports" element={<SuperReportsPage />} />
+                <Route path="users" element={<SuperUsersPage />} />
+                <Route path="audit" element={<SuperAuditPage />} />
+                <Route path="settings" element={<SuperSettingsPage />} />
+              </Route>
 
-              {/* Public */}
-              <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
-              <Route path="/sos" element={<PublicLayout><SosPage /></PublicLayout>} />
-              <Route path="/search" element={<PublicLayout><SearchPage /></PublicLayout>} />
-              <Route path="/hospital/:slug" element={<PublicLayout><HospitalDetailPage /></PublicLayout>} />
-              <Route path="/blood" element={<PublicLayout><BloodSearchPage /></PublicLayout>} />
-              <Route path="/request/:code" element={<PublicLayout><RequestTrackingPage /></PublicLayout>} />
-              <Route path="*" element={<PublicLayout><HomePage /></PublicLayout>} />
+              {/* Public & Authenticated User Routes */}
+              <Route element={<PublicShell />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/sos" element={<SosPage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/hospital/:slug" element={<HospitalDetailPage />} />
+                <Route path="/blood" element={<BloodSearchPage />} />
+                <Route path="/request/:code" element={<RequestTrackingPage />} />
+                <Route
+                  path="/account"
+                  element={
+                    <ProtectedRoute>
+                      <AccountPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
             </Routes>
           </BrowserRouter>
         </LocationProvider>

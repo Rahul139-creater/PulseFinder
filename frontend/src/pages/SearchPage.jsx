@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { List, Map as MapIcon, PhoneCall, AlertTriangle, SearchX, Search } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useLocationContext } from '../context/LocationContext';
 import { useSocket } from '../context/SocketContext';
 import { fetchNearbyHospitals, fetchPublicMeta } from '../services/publicApi';
 import HospitalCard from '../components/HospitalCard';
 import HospitalMap from '../components/HospitalMap';
+
+const VIEW_VARIANTS = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0 },
+};
 
 export default function SearchPage() {
   const { t } = useTranslation();
@@ -111,19 +117,22 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        className="flex flex-wrap items-center justify-between gap-3"
+      >
         <div>
           <h1 className="text-xl font-bold text-slate-900">{t('find_nearby_title')}</h1>
           <p className="text-sm text-slate-600">{t('find_nearby_sub')}</p>
         </div>
 
-        {/* Mobile List / Map Toggle */}
         <div className="flex lg:hidden rounded-xl border border-slate-300 bg-white overflow-hidden">
           <button
             type="button"
             onClick={() => setViewMode('list')}
             className={`min-h-11 px-4 text-sm font-semibold flex items-center gap-1.5 ${
-              viewMode === 'list' ? 'bg-[#1D4ED8] text-white' : 'text-slate-700'
+              viewMode === 'list' ? 'bg-blue-50 text-blue-600' : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
             <List className="w-4 h-4" />
@@ -133,17 +142,21 @@ export default function SearchPage() {
             type="button"
             onClick={() => setViewMode('map')}
             className={`min-h-11 px-4 text-sm font-semibold flex items-center gap-1.5 ${
-              viewMode === 'map' ? 'bg-[#1D4ED8] text-white' : 'text-slate-700'
+              viewMode === 'map' ? 'bg-blue-50 text-blue-600' : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
             <MapIcon className="w-4 h-4" />
             <span>{t('map')}</span>
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-2.5">
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-2.5"
+      >
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -151,7 +164,7 @@ export default function SearchPage() {
             value={filters.q}
             onChange={(e) => updateFilter('q', e.target.value)}
             placeholder={t('search_placeholder')}
-            className="w-full min-h-11 pl-9 pr-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1D4ED8] outline-none text-sm"
+            className="w-full min-h-11 pl-9 pr-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 outline-none text-sm transition-all"
           />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -159,7 +172,7 @@ export default function SearchPage() {
             aria-label="Radius"
             value={filters.radius}
             onChange={(e) => updateFilter('radius', e.target.value)}
-            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium"
+            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium transition-colors"
           >
             <option value="2">{t('within_2')}</option>
             <option value="5">{t('within_5')}</option>
@@ -171,7 +184,7 @@ export default function SearchPage() {
             aria-label="Resource Type"
             value={filters.resourceType}
             onChange={(e) => updateFilter('resourceType', e.target.value)}
-            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium"
+            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium transition-colors"
           >
             <option value="">{t('all_resources')}</option>
             <option value="icu">{t('icu_bed')}</option>
@@ -186,7 +199,7 @@ export default function SearchPage() {
             aria-label="Emergency Type"
             value={filters.emergencyType}
             onChange={(e) => updateFilter('emergencyType', e.target.value)}
-            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium"
+            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium transition-colors"
           >
             <option value="">{t('all_emergencies')}</option>
             <option value="accident">{t('em_short_accident')}</option>
@@ -202,7 +215,7 @@ export default function SearchPage() {
             aria-label="Hospital Type"
             value={filters.type}
             onChange={(e) => updateFilter('type', e.target.value)}
-            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium"
+            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium transition-colors"
           >
             <option value="">{t('govt_and_private')}</option>
             <option value="government">{t('type_government')}</option>
@@ -214,7 +227,7 @@ export default function SearchPage() {
             aria-label="Scheme"
             value={filters.scheme}
             onChange={(e) => updateFilter('scheme', e.target.value)}
-            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium"
+            className="min-h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium transition-colors"
           >
             <option value="">{t('any_scheme')}</option>
             {schemes.map((s) => (
@@ -230,7 +243,7 @@ export default function SearchPage() {
                 type="checkbox"
                 checked={filters.openNow === 'true'}
                 onChange={(e) => updateFilter('openNow', e.target.checked ? 'true' : '')}
-                className="w-4 h-4 accent-[#1D4ED8]"
+                className="w-4 h-4 accent-blue-600"
               />
               <span>{t('open_label')}</span>
             </label>
@@ -239,31 +252,46 @@ export default function SearchPage() {
                 type="checkbox"
                 checked={filters.is24x7 === 'true'}
                 onChange={(e) => updateFilter('is24x7', e.target.checked ? 'true' : '')}
-                className="w-4 h-4 accent-[#1D4ED8]"
+                className="w-4 h-4 accent-blue-600"
               />
               <span>24x7</span>
             </label>
           </div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Results: Desktop List Left, Map Right */}
       {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-6 space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
-            ))}
-          </div>
-          <div className="hidden lg:block lg:col-span-6 h-[500px] bg-slate-200 rounded-xl animate-pulse" />
-        </div>
+        <AnimatePresence>
+          <motion.div
+            key="loading"
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-4"
+          >
+            <div className="lg:col-span-6 space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
+              ))}
+            </div>
+            <div className="hidden lg:block lg:col-span-6 h-[500px] bg-slate-200 rounded-xl animate-pulse" />
+          </motion.div>
+        </AnimatePresence>
       ) : error ? (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-[#B45309] flex items-center gap-2">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-[#B45309] flex items-center gap-2"
+        >
           <AlertTriangle className="w-5 h-5" />
           <span>{error}</span>
-        </div>
+        </motion.div>
       ) : data?.hospitals?.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4"
+        >
           <SearchX className="w-10 h-10 text-slate-400 mx-auto" />
           <div>
             <h2 className="text-lg font-bold text-slate-900">
@@ -276,7 +304,7 @@ export default function SearchPage() {
               <button
                 type="button"
                 onClick={() => updateFilter('radius', '25')}
-                className="min-h-12 px-5 rounded-xl bg-[#1D4ED8] text-white font-semibold"
+                className="min-h-12 px-5 rounded-xl bg-blue-600 text-white font-semibold shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all"
               >
                 {t('try_25_km')}
               </button>
@@ -289,32 +317,40 @@ export default function SearchPage() {
               <span>{t('call_108')}</span>
             </a>
           </div>
-        </div>
+        </motion.div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div
-            className={`lg:col-span-6 space-y-3 ${viewMode === 'map' ? 'hidden lg:block' : ''}`}
+        <AnimatePresence>
+          <motion.div
+            key="results"
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
           >
-            <p className="text-sm text-slate-600 font-medium">
-              {t('found_count_prefix')} <strong>{data.count}</strong> {t('found_count_suffix')} {data.radius} km
-            </p>
-            {data.hospitals.map((h) => (
-              <HospitalCard
-                key={h._id}
-                hospital={h}
-                highlightResource={filters.resourceType}
-              />
-            ))}
-          </div>
+            <div
+              className={`lg:col-span-6 space-y-3 ${viewMode === 'map' ? 'hidden lg:block' : ''}`}
+            >
+              <p className="text-sm text-slate-600 font-medium">
+                {t('found_count_prefix')} <strong>{data.count}</strong> {t('found_count_suffix')} {data.radius} km
+              </p>
+              {data.hospitals.map((h) => (
+                <HospitalCard
+                  key={h._id}
+                  hospital={h}
+                  highlightResource={filters.resourceType}
+                />
+              ))}
+            </div>
 
-          <div
-            className={`lg:col-span-6 lg:sticky lg:top-36 ${
-              viewMode === 'list' ? 'hidden lg:block' : ''
-            }`}
-          >
-            <HospitalMap center={data.center} hospitals={data.hospitals} />
-          </div>
-        </div>
+            <div
+              className={`lg:col-span-6 lg:sticky lg:top-36 ${
+                viewMode === 'list' ? 'hidden lg:block' : ''
+              }`}
+            >
+              <HospitalMap center={data.center} hospitals={data.hospitals} />
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </div>
   );

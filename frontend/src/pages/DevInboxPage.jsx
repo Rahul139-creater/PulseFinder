@@ -10,7 +10,7 @@ export default function DevInboxPage() {
   async function load() {
     setLoading(true);
     try {
-      const { data } = await api.get('/dev-inbox');
+      const { data } = await api.get('/public/dev-inbox');
       setMessages(data.messages || []);
     } finally {
       setLoading(false);

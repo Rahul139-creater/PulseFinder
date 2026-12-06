@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, PhoneCall, RefreshCw } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useLocationContext } from '../context/LocationContext';
 import { triggerSos } from '../services/publicApi';
 import HospitalCard from '../components/HospitalCard';
+import { Button } from '@/components/ui';
 
 const SOS_TYPES = [
   { key: '', labelKey: 'any_emergency' },
@@ -48,46 +50,62 @@ export default function SosPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
+      >
         <div>
           <h1 className="text-xl font-bold text-[#DC2626]">{t('sos_title')}</h1>
           <p className="text-sm text-slate-700 mt-0.5">{t('sos_sub_page')}</p>
         </div>
         <a
           href="tel:108"
-          className="min-h-12 px-5 rounded-xl bg-[#DC2626] text-white font-bold flex items-center gap-2 hover:bg-red-700"
+          className="min-h-12 px-5 rounded-xl bg-[#DC2626] text-white font-bold flex items-center gap-2 hover:bg-red-700 transition-colors"
         >
           <PhoneCall className="w-5 h-5" />
           <span>{t('call_108_ambulance')}</span>
         </a>
-      </div>
+      </motion.div>
 
       {/* Emergency Type Filter */}
-      <div className="flex flex-wrap gap-2">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-wrap gap-2"
+      >
         {SOS_TYPES.map((item) => (
           <button
             key={item.key || 'all'}
             type="button"
             onClick={() => setEmergencyType(item.key)}
-            className={`min-h-11 px-3.5 rounded-xl text-sm font-semibold border transition ${
+            className={`min-h-11 px-3.5 rounded-xl text-sm font-semibold border transition-colors ${
               emergencyType === item.key
-                ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                ? 'bg-red-50 text-[#DC2626] border-[#DC2626]'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
           >
             {t(item.labelKey)}
           </button>
         ))}
-      </div>
+      </motion.div>
 
       {loading ? (
-        <div className="space-y-3">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-3"
+        >
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
           ))}
-        </div>
+        </motion.div>
       ) : error ? (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-[#B45309] flex items-center justify-between">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-[#B45309] flex items-center justify-between"
+        >
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5" />
             <span>{error}</span>
@@ -95,14 +113,18 @@ export default function SosPage() {
           <button
             type="button"
             onClick={() => loadSos(emergencyType)}
-            className="min-h-11 px-3 rounded-lg bg-white border border-amber-300 font-semibold text-sm flex items-center gap-1"
+            className="min-h-11 px-3 rounded-lg bg-white border border-amber-300 font-semibold text-sm flex items-center gap-1 hover:bg-slate-50 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <span>{t('retry')}</span>
           </button>
-        </div>
+        </motion.div>
       ) : data?.hospitals?.length ? (
-        <div className="space-y-3">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-3"
+        >
           <p className="text-xs text-slate-600">
             {t('showing_top')} {data.hospitals.length} {t('results_within')} {data.radiusUsed} {t('km_of')}{' '}
             <strong>{data.center?.label}</strong>
@@ -110,18 +132,22 @@ export default function SosPage() {
           {data.hospitals.map((h) => (
             <HospitalCard key={h._id} hospital={h} highlightResource="icu" />
           ))}
-        </div>
+        </motion.div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 text-center space-y-3">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-white border border-slate-200 rounded-xl p-6 text-center space-y-4"
+        >
           <p className="font-semibold text-slate-800">{t('no_hospitals_nearby')}</p>
           <a
             href="tel:108"
-            className="inline-flex min-h-12 px-5 rounded-xl bg-[#DC2626] text-white font-bold items-center gap-2"
+            className="inline-flex min-h-12 px-5 rounded-xl bg-[#DC2626] text-white font-bold items-center gap-2 hover:bg-red-700 transition-colors"
           >
             <PhoneCall className="w-5 h-5" />
             <span>{t('call_108')}</span>
           </a>
-        </div>
+        </motion.div>
       )}
     </div>
   );

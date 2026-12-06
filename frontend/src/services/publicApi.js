@@ -42,3 +42,24 @@ export async function fetchBloodSearch(params) {
   const { data } = await api.get('/blood/search', { params: cleanParams });
   return data;
 }
+
+// Public User Auth APIs
+export async function registerUser(payload) {
+  const { data } = await api.post('/public/register', payload);
+  return data;
+}
+
+export async function verifyOtp(payload) {
+  const { data } = await api.post('/public/verify-otp', payload);
+  return data;
+}
+
+export async function getGoogleAuthUrl() {
+  const { data } = await api.get('/public/google-auth-url');
+  return data;
+}
+
+export async function googleLogin(payload) {
+  const { data } = await api.post('/public/google-login', payload);
+  return data;
+}
