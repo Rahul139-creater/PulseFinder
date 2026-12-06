@@ -6,6 +6,7 @@ import {
   getSosTopHospitals,
   searchBloodStock,
   getPublicMeta,
+  lookupPincodeDetails,
 } from '../services/hospitalQueryService.js';
 import {
   EMERGENCY_TYPES,
@@ -128,6 +129,18 @@ export async function getPublicMetaHandler(_req, res, next) {
   try {
     const data = await getPublicMeta();
     res.json(data);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPincodeLookupHandler(req, res, next) {
+  try {
+    const details = await lookupPincodeDetails(req.params.pincode);
+    if (!details) {
+      return res.status(400).json({ error: 'Valid 6-digit Indian pincode required' });
+    }
+    res.json(details);
   } catch (err) {
     next(err);
   }

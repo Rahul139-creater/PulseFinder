@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Clock,
   ArrowLeftRight,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,6 +25,7 @@ export default function HospitalLayout({ children }) {
     { to: '/hospital/requests', label: 'Requests', icon: Clock },
     { to: '/hospital/referrals', label: 'Referrals', icon: ArrowLeftRight },
     { to: '/hospital/blood', label: 'Blood', icon: Droplet },
+    { to: '/hospital/analytics', label: 'Analytics', icon: BarChart3 },
     ...(user?.role === 'HOSPITAL_ADMIN'
       ? [
           { to: '/hospital/departments', label: 'Depts', icon: Stethoscope },

@@ -37,6 +37,91 @@ const PINCODE_COORDS = {
   '110091': [77.304, 28.6019],
 };
 
+export async function lookupPincodeDetails(rawPin) {
+  const cleanPin = String(rawPin || '').trim();
+  if (!/^\d{6}$/.test(cleanPin)) return null;
+
+  let area = '';
+  let city = '';
+  let state = '';
+  let lat = PINCODE_COORDS[cleanPin]?.[1] ?? null;
+  let lng = PINCODE_COORDS[cleanPin]?.[0] ?? null;
+
+  try {
+    const resp = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`, {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (resp.ok) {
+      const json = await resp.json();
+      const po = json?.[0]?.PostOffice?.[0];
+      if (po) {
+        area = po.Name || '';
+        city = po.District || '';
+        state = po.State || '';
+      }
+    }
+  } catch {
+    // ignore network timeout
+  }
+
+  if (lat === null || lng === null) {
+    try {
+      const nomResp = await fetch(
+        `https://nominatim.openstreetmap.org/search?postalcode=${cleanPin}&country=India&format=json&limit=1`,
+        {
+          headers: { 'User-Agent': 'PulseFinder/1.0' },
+          signal: AbortSignal.timeout(4000),
+        }
+      );
+      if (nomResp.ok) {
+        const nomJson = await nomResp.json();
+        if (nomJson?.[0]) {
+          lat = Number(nomJson[0].lat);
+          lng = Number(nomJson[0].lon);
+        }
+      }
+    } catch {
+      // ignore network timeout
+    }
+  }
+
+  // Fallback: geocode by City + State from India Post if postalcode search returned empty
+  if ((lat === null || lng === null) && (city || area)) {
+    try {
+      const qStr = [city || area, state, 'India'].filter(Boolean).join(', ');
+      const nomCityResp = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(qStr)}&format=json&limit=1`,
+        {
+          headers: { 'User-Agent': 'PulseFinder/1.0' },
+          signal: AbortSignal.timeout(4000),
+        }
+      );
+      if (nomCityResp.ok) {
+        const nomCityJson = await nomCityResp.json();
+        if (nomCityJson?.[0]) {
+          lat = Number(nomCityJson[0].lat);
+          lng = Number(nomCityJson[0].lon);
+        }
+      }
+    } catch {
+      // ignore network timeout
+    }
+  }
+
+  const parts = [city || area, state].filter(Boolean);
+  const label = parts.length ? `${parts.join(', ')} (${cleanPin})` : `Pincode ${cleanPin}`;
+
+  return {
+    pincode: cleanPin,
+    area: area || city || '',
+    city: city || '',
+    state: state || '',
+    label,
+    lat,
+    lng,
+  };
+}
+
 export async function resolveCoordinates({ lat, lng, pincode }) {
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
     return { lng, lat, label: `${lat.toFixed(3)}, ${lng.toFixed(3)}` };
@@ -58,6 +143,10 @@ export async function resolveCoordinates({ lat, lng, pincode }) {
     if (env.nodeEnv !== 'test') {
       const geoPin = await geocodeIndianPincode(cleanPin);
       if (geoPin) return geoPin;
+      const details = await lookupPincodeDetails(cleanPin);
+      if (details?.lat !== null && details?.lng !== null) {
+        return { lng: details.lng, lat: details.lat, label: details.label };
+      }
     }
   }
   return { lng: env.city.lng, lat: env.city.lat, label: env.city.name };
@@ -179,7 +268,6 @@ export async function suggestHospitals(q) {
   const clean = String(q || '').trim();
   if (!clean) return [];
 
-  // First try exact substring match
   const exactRegex = new RegExp(escapeRegex(clean), 'i');
   let matches = await Hospital.find({
     status: 'approved',
@@ -189,16 +277,19 @@ export async function suggestHospitals(q) {
     .limit(6)
     .lean();
 
-  // Fallback to 3-char prefix match (e.g. "inder" -> "Indraprastha")
-  if (!matches.length && clean.length >= 4) {
+  // If fewer than 6 matches and query >= 4 chars, also include 3-char prefix matches (e.g. "inder" -> "Indraprastha")
+  if (matches.length < 6 && clean.length >= 4) {
     const prefixRegex = new RegExp(escapeRegex(clean.slice(0, 3)), 'i');
-    matches = await Hospital.find({
+    const existingIds = matches.map((m) => m._id);
+    const extra = await Hospital.find({
       status: 'approved',
+      _id: { $nin: existingIds },
       $or: [{ name: prefixRegex }, { address: prefixRegex }],
     })
       .select('name slug address pincode type')
-      .limit(6)
+      .limit(6 - matches.length)
       .lean();
+    matches = [...matches, ...extra];
   }
 
   return matches;
@@ -225,7 +316,8 @@ export async function searchNearbyHospitals(params) {
     await ensureNearbyHospitalsDiscovered({
       lat: coords.lat,
       lng: coords.lng,
-      radiusKm: Math.max(Number(radius), 25),
+      radiusKm: Math.max(Number(radius), 30),
+      minHospitals: 5,
     });
   }
   // When searching by name/text, search city-wide (50 km) unless radius is larger

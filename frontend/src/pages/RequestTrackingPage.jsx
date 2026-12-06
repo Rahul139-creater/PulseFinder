@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Clock, CheckCircle2, XCircle, PhoneCall, ArrowLeft, AlertTriangle } from 'lucide-react';
 import api from '../services/api';
 import { useSocket } from '../context/SocketContext';
@@ -13,6 +14,7 @@ function formatCountdown(targetDate) {
 }
 
 export default function RequestTrackingPage() {
+  const { t } = useTranslation();
   const { code } = useParams();
   const socket = useSocket();
   const [reqData, setReqData] = useState(null);
@@ -67,7 +69,7 @@ export default function RequestTrackingPage() {
         <AlertTriangle className="w-8 h-8 text-[#B45309] mx-auto" />
         <p className="font-semibold text-slate-900">{error || 'Request not found'}</p>
         <Link to="/search" className="text-[#1D4ED8] font-semibold underline">
-          Back to Search
+          {t('back_to_search_short')}
         </Link>
       </div>
     );
@@ -85,13 +87,13 @@ export default function RequestTrackingPage() {
     <div className="max-w-xl mx-auto space-y-4">
       <Link to="/search" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1D4ED8]">
         <ArrowLeft className="w-4 h-4" />
-        <span>Back to Search</span>
+        <span>{t('back_to_search_short')}</span>
       </Link>
 
       <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-xs text-slate-500 font-semibold">Tracking Code</div>
+            <div className="text-xs text-slate-500 font-semibold">{t('tracking_code')}</div>
             <div className="text-xl font-mono font-bold text-slate-900">{reqData.tracking_code}</div>
           </div>
           <span
@@ -111,12 +113,12 @@ export default function RequestTrackingPage() {
           <div className="font-bold text-slate-900">{reqData.hospital_id?.name}</div>
           <div className="text-slate-600">{reqData.hospital_id?.address}</div>
           <div className="pt-1">
-            Resource: <strong className="uppercase">{reqData.resource_type}</strong> • I am coming ETA:{' '}
+            {t('resource_label')}: <strong className="uppercase">{reqData.resource_type}</strong> • {t('eta_coming')}:{' '}
             <strong>{reqData.eta_min} min</strong>
           </div>
           <div className="text-xs text-slate-500">
             {reqData.patient_name ? `${reqData.patient_name} (${reqData.patient_email}) • ` : ''}
-            Phone: {reqData.patient_phone}
+            {t('donor_phone_label')}: {reqData.patient_phone}
           </div>
         </div>
 
@@ -126,8 +128,8 @@ export default function RequestTrackingPage() {
               <Clock className="w-5 h-5 text-[#1D4ED8]" />
               <span>
                 {reqData.status === 'pending'
-                  ? 'Waiting for hospital acceptance:'
-                  : 'Bed hold expires in:'}
+                  ? t('waiting_hospital_accept')
+                  : t('bed_hold_expires')}
               </span>
             </div>
             <span className="text-2xl font-mono font-bold text-[#1D4ED8]">{countdown}</span>
@@ -137,14 +139,14 @@ export default function RequestTrackingPage() {
         {reqData.status === 'accepted' && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm text-[#15803D] font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <span>1 unit reserved for 30 minutes! Please call before leaving.</span>
+            <span>{t('unit_reserved_msg')}</span>
           </div>
         )}
 
         {['rejected', 'expired', 'cancelled'].includes(reqData.status) && (
           <div className="bg-slate-100 rounded-xl p-3 text-sm text-slate-700 flex items-center gap-2">
             <XCircle className="w-5 h-5 shrink-0" />
-            <span>This hold is {reqData.status}. Try searching nearby hospitals.</span>
+            <span>{t('hold_status_msg', { status: reqData.status })}</span>
           </div>
         )}
 
@@ -155,7 +157,7 @@ export default function RequestTrackingPage() {
               className="flex-1 min-h-12 px-4 rounded-xl bg-[#1D4ED8] text-white font-bold text-sm flex items-center justify-center gap-2"
             >
               <PhoneCall className="w-4 h-4" />
-              <span>Call Hospital</span>
+              <span>{t('call_hospital')}</span>
             </a>
           )}
           {['pending', 'accepted'].includes(reqData.status) && (
@@ -164,7 +166,7 @@ export default function RequestTrackingPage() {
               onClick={handleCancel}
               className="min-h-12 px-4 rounded-xl border border-red-300 text-[#DC2626] font-semibold text-sm hover:bg-red-50"
             >
-              Cancel Hold
+              {t('cancel_hold')}
             </button>
           )}
         </div>

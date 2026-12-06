@@ -20,6 +20,9 @@ import AuthCallbackPage from './pages/AuthCallbackPage';
 import AccountPage from './pages/AccountPage';
 import RequestTrackingPage from './pages/RequestTrackingPage';
 import DevInboxPage from './pages/DevInboxPage';
+import DonatePage from './pages/DonatePage';
+import AmbulanceTrackPage from './pages/AmbulanceTrackPage';
+import DisasterBoardPage from './pages/DisasterBoardPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 import HospitalOverviewPage from './pages/hospital/HospitalOverviewPage';
@@ -30,6 +33,7 @@ import HospitalStaffPage from './pages/hospital/HospitalStaffPage';
 import HospitalProfilePage from './pages/hospital/HospitalProfilePage';
 import HospitalRequestsPage from './pages/hospital/HospitalRequestsPage';
 import HospitalReferralsPage from './pages/hospital/HospitalReferralsPage';
+import HospitalAnalyticsPage from './pages/hospital/HospitalAnalyticsPage';
 
 import SuperOverviewPage from './pages/super/SuperOverviewPage';
 import SuperHospitalsPage from './pages/super/SuperHospitalsPage';
@@ -37,6 +41,7 @@ import SuperUsersPage from './pages/super/SuperUsersPage';
 import SuperAuditPage from './pages/super/SuperAuditPage';
 import SuperSettingsPage from './pages/super/SuperSettingsPage';
 import SuperReportsPage from './pages/super/SuperReportsPage';
+import SuperAnalyticsPage from './pages/super/SuperAnalyticsPage';
 
 function PublicShell() {
   return (
@@ -100,6 +105,7 @@ export default function App() {
                 <Route path="blood" element={<HospitalBloodPage />} />
                 <Route path="requests" element={<HospitalRequestsPage />} />
                 <Route path="referrals" element={<HospitalReferralsPage />} />
+                <Route path="analytics" element={<HospitalAnalyticsPage />} />
                 <Route element={<HospitalAdminOnly />}>
                   <Route path="departments" element={<HospitalDepartmentsPage />} />
                   <Route path="staff" element={<HospitalStaffPage />} />
@@ -112,6 +118,7 @@ export default function App() {
                 <Route index element={<SuperOverviewPage />} />
                 <Route path="hospitals" element={<SuperHospitalsPage />} />
                 <Route path="reports" element={<SuperReportsPage />} />
+                <Route path="analytics" element={<SuperAnalyticsPage />} />
                 <Route path="users" element={<SuperUsersPage />} />
                 <Route path="audit" element={<SuperAuditPage />} />
                 <Route path="settings" element={<SuperSettingsPage />} />
@@ -124,6 +131,9 @@ export default function App() {
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/hospital/:slug" element={<HospitalDetailPage />} />
                 <Route path="/blood" element={<BloodSearchPage />} />
+                <Route path="/donate" element={<DonatePage />} />
+                <Route path="/ambulance/:id" element={<AmbulanceTrackPage />} />
+                <Route path="/disaster" element={<DisasterBoardPage />} />
                 <Route path="/request/:code" element={<RequestTrackingPage />} />
                 <Route
                   path="/account"

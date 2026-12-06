@@ -21,6 +21,7 @@ import {
   patchSuperSettingsHandler,
   listSuperReportsHandler,
   patchSuperReportHandler,
+  getSuperAnalyticsHandler,
 } from '../controllers/superController.js';
 import {
   getSuperSyncStatusHandler,
@@ -56,6 +57,7 @@ router.patch('/super/settings', patchSuperSettingsHandler);
 
 router.get('/super/reports', listSuperReportsHandler);
 router.patch('/super/reports/:id', patchSuperReportHandler);
+router.get('/super/analytics', getSuperAnalyticsHandler);
 
 router.get('/super/sync/status', getSuperSyncStatusHandler);
 router.post('/super/sync/run', runSuperSyncHandler);

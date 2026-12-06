@@ -25,6 +25,7 @@ import {
   listHospitalReferralsHandler,
   createHospitalReferralHandler,
   patchHospitalReferralHandler,
+  getHospitalAnalyticsHandler,
 } from '../controllers/hospitalController.js';
 import {
   getHospitalIntegrationHandler,
@@ -69,5 +70,7 @@ router.patch('/hospital/requests/:id', patchHospitalRequestHandler);
 router.get('/hospital/referrals', listHospitalReferralsHandler);
 router.post('/hospital/referrals', createHospitalReferralHandler);
 router.patch('/hospital/referrals/:id', patchHospitalReferralHandler);
+
+router.get('/hospital/analytics', getHospitalAnalyticsHandler);
 
 export default router;

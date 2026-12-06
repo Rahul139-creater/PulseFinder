@@ -20,7 +20,11 @@ import {
   TrendingUp,
   Users,
   ShieldCheck,
+  Mic,
+  MicOff,
 } from 'lucide-react';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
+import { useLocationContext } from '../context/LocationContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { fetchPublicMeta, fetchHospitalSuggestions } from '../services/publicApi';
@@ -43,6 +47,18 @@ export default function HomePage() {
   const [showSuggest, setShowSuggest] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const navigate = useNavigate();
+  const { setPincodeLocation } = useLocationContext();
+  const { listening, startListening } = useVoiceSearch((text) => {
+    const digitsOnly = text.replace(/\s+/g, '');
+    const pinMatch = digitsOnly.match(/\b(\d{6})\b/);
+    if (pinMatch) {
+      setPincodeLocation(pinMatch[1]);
+      navigate('/search');
+      return;
+    }
+    setQuery(text);
+    navigate(`/search?q=${encodeURIComponent(text)}`);
+  });
 
   useEffect(() => {
     fetchPublicMeta()
@@ -144,7 +160,7 @@ export default function HomePage() {
             <div className="space-y-2.5 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-bold uppercase tracking-wider border border-red-200">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                <span>One-Tap Emergency Dispatch</span>
+                <span>{t('one_tap_dispatch')}</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
                 {t('sos_sub')}
@@ -180,7 +196,7 @@ export default function HomePage() {
             <div>
               <h3 className="text-xl font-bold text-slate-900">{t('quick_search')}</h3>
               <p className="text-xs text-slate-500">
-                Search by hospital name, area, specialty, or 6-digit pincode
+                {t('quick_search_sub')}
               </p>
             </div>
           </div>
@@ -198,6 +214,19 @@ export default function HomePage() {
                   className="w-full min-h-12 pl-11 pr-4 rounded-xl bg-transparent outline-none text-base text-slate-900 placeholder:text-slate-400"
                 />
               </div>
+              <button
+                type="button"
+                onClick={startListening}
+                title={t('voice_search_title')}
+                className={`min-h-12 px-4 rounded-xl border font-semibold flex items-center justify-center gap-1.5 transition ${
+                  listening
+                    ? 'bg-red-50 border-[#DC2626] text-[#DC2626]'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5 text-[#1D4ED8]" />}
+                <span className="hidden sm:inline text-sm">{listening ? t('listening') : t('voice')}</span>
+              </button>
               <button
                 type="submit"
                 className="min-h-12 px-8 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold hover:from-blue-700 hover:to-blue-800 shadow-md shadow-blue-500/25 transition-all active:scale-95"

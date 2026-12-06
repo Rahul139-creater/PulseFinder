@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { List, Map as MapIcon, PhoneCall, AlertTriangle, SearchX, Search } from 'lucide-react';
+import { List, Map as MapIcon, PhoneCall, AlertTriangle, SearchX, Search, Mic, MicOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocationContext } from '../context/LocationContext';
 import { useSocket } from '../context/SocketContext';
+import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { fetchNearbyHospitals, fetchPublicMeta } from '../services/publicApi';
 import HospitalCard from '../components/HospitalCard';
 import HospitalMap from '../components/HospitalMap';
@@ -16,17 +17,27 @@ const VIEW_VARIANTS = {
 
 export default function SearchPage() {
   const { t } = useTranslation();
-  const { location } = useLocationContext();
+  const { location, setPincodeLocation } = useLocationContext();
   const socket = useSocket();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { listening, startListening } = useVoiceSearch((text) => {
+    const digitsOnly = text.replace(/\s+/g, '');
+    const pinMatch = digitsOnly.match(/\b(\d{6})\b/);
+    if (pinMatch) {
+      setPincodeLocation(pinMatch[1]);
+      return;
+    }
+    updateFilter('q', text);
+  });
   const [viewMode, setViewMode] = useState('list');
   const [schemes, setSchemes] = useState([]);
   const [data, setData] = useState(null);
+  const [offlineMode, setOfflineMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const filters = {
-    radius: searchParams.get('radius') || '10',
+    radius: searchParams.get('radius') || (location.mode === 'pincode' ? '25' : '10'),
     resourceType: searchParams.get('resourceType') || '',
     emergencyType: searchParams.get('emergencyType') || '',
     type: searchParams.get('type') || '',
@@ -90,10 +101,30 @@ export default function SearchPage() {
       ...filters,
     })
       .then((res) => {
-        if (active) setData(res);
+        if (active) {
+          setData(res);
+          setOfflineMode(false);
+          try {
+            localStorage.setItem('pf_last_search', JSON.stringify(res));
+          } catch {
+            // ignore storage quota
+          }
+        }
       })
       .catch((err) => {
-        if (active) setError(err.response?.data?.error || 'Failed to search hospitals');
+        if (active) {
+          try {
+            const cached = localStorage.getItem('pf_last_search');
+            if (cached) {
+              setData(JSON.parse(cached));
+              setOfflineMode(true);
+              return;
+            }
+          } catch {
+            // ignore parse error
+          }
+          setError(err.response?.data?.error || 'Failed to search hospitals');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -157,15 +188,28 @@ export default function SearchPage() {
         animate="visible"
         className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-2.5"
       >
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={filters.q}
-            onChange={(e) => updateFilter('q', e.target.value)}
-            placeholder={t('search_placeholder')}
-            className="w-full min-h-11 pl-9 pr-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 outline-none text-sm transition-all"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={filters.q}
+              onChange={(e) => updateFilter('q', e.target.value)}
+              placeholder={t('search_placeholder')}
+              className="w-full min-h-11 pl-9 pr-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 outline-none text-sm transition-all"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={startListening}
+            title={t('voice_search_title')}
+            className={`min-h-11 px-3 rounded-lg border text-xs font-semibold flex items-center gap-1 ${
+              listening ? 'bg-red-50 border-[#DC2626] text-[#DC2626]' : 'bg-white border-slate-300 text-slate-700'
+            }`}
+          >
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-[#1D4ED8]" />}
+            <span>{listening ? t('listening') : t('voice')}</span>
+          </button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <select
@@ -259,6 +303,13 @@ export default function SearchPage() {
           </div>
         </div>
       </motion.div>
+
+      {offlineMode && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-semibold text-[#B45309] flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{t('offline_banner')}</span>
+        </div>
+      )}
 
       {loading ? (
         <AnimatePresence>

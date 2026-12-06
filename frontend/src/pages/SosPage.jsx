@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, PhoneCall, RefreshCw } from 'lucide-react';
+import { AlertTriangle, PhoneCall, RefreshCw, Ambulance } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLocationContext } from '../context/LocationContext';
 import { triggerSos } from '../services/publicApi';
+import api from '../services/api';
 import HospitalCard from '../components/HospitalCard';
 import { Button } from '@/components/ui';
 
@@ -20,11 +22,27 @@ const SOS_TYPES = [
 
 export default function SosPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { location } = useLocationContext();
   const [emergencyType, setEmergencyType] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [dispatching, setDispatching] = useState(false);
+
+  async function handleRequestAmbulance() {
+    setDispatching(true);
+    try {
+      const res = await api.post('/ambulances/request', {
+        lat: location.lat ?? undefined,
+        lng: location.lng ?? undefined,
+        pincode: location.pincode || undefined,
+      });
+      navigate(`/ambulance/${res.data.ambulance._id}`);
+    } finally {
+      setDispatching(false);
+    }
+  }
 
   async function loadSos(selectedType) {
     setLoading(true);
@@ -59,13 +77,24 @@ export default function SosPage() {
           <h1 className="text-xl font-bold text-[#DC2626]">{t('sos_title')}</h1>
           <p className="text-sm text-slate-700 mt-0.5">{t('sos_sub_page')}</p>
         </div>
-        <a
-          href="tel:108"
-          className="min-h-12 px-5 rounded-xl bg-[#DC2626] text-white font-bold flex items-center gap-2 hover:bg-red-700 transition-colors"
-        >
-          <PhoneCall className="w-5 h-5" />
-          <span>{t('call_108_ambulance')}</span>
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={dispatching}
+            onClick={handleRequestAmbulance}
+            className="min-h-12 px-4 rounded-xl bg-[#1D4ED8] text-white font-bold flex items-center gap-2 hover:bg-blue-800 transition-colors"
+          >
+            <Ambulance className="w-5 h-5" />
+            <span>{dispatching ? t('dispatching') : t('track_sim_ambulance')}</span>
+          </button>
+          <a
+            href="tel:108"
+            className="min-h-12 px-5 rounded-xl bg-[#DC2626] text-white font-bold flex items-center gap-2 hover:bg-red-700 transition-colors"
+          >
+            <PhoneCall className="w-5 h-5" />
+            <span>{t('call_108_ambulance')}</span>
+          </a>
+        </div>
       </motion.div>
 
       {/* Emergency Type Filter */}

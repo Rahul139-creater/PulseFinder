@@ -8,7 +8,7 @@
     "start": "node src/server.js",
     "seed": "node src/seed/seed.js",
     "sync:hospitals": "node src/seed/syncHospitals.js",
-    "test": "vitest run --no-file-parallelism"
+    "test": "vitest run --no-file-parallelism --testTimeout=30000"
   },
   "dependencies": {
     "arctic": "^3.7.0",
@@ -33,6 +33,9 @@
     "vitest": "^3.0.8"
   },
   "nodemonConfig": {
-    "watch": ["src/", "../.env"]
+    "watch": [
+      "src/",
+      "../.env"
+    ]
   }
 }

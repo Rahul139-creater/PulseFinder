@@ -13,10 +13,13 @@ import {
   Setting,
   MockMessage,
   SyncJobRun,
+  SearchLog,
   RESOURCE_TYPES,
 } from '../models/index.js';
 import { logAudit } from '../services/auditService.js';
 import { env } from '../config/env.js';
+import { emitEvent } from '../sockets/socketManager.js';
+import { lookupPincodeDetails } from '../services/hospitalQueryService.js';
 
 const hospitalCreateSchema = z.object({
   name: z.string().trim().min(3).max(150),
@@ -529,9 +532,21 @@ export async function patchSuperSettingsHandler(req, res, next) {
   try {
     const { key, value } = req.body || {};
     if (!key) return res.status(400).json({ error: 'Setting key is required' });
+    let finalValue = value;
+    if (key === 'disaster_mode' && typeof value === 'object' && value?.enabled && value?.pincode) {
+      const details = await lookupPincodeDetails(value.pincode);
+      finalValue = {
+        enabled: true,
+        pincode: String(value.pincode).trim(),
+        area: value.area || details?.label || `Pincode ${value.pincode}`,
+        lat: details?.lat ?? null,
+        lng: details?.lng ?? null,
+      };
+    }
+
     const setting = await Setting.findOneAndUpdate(
       { key },
-      { $set: { value } },
+      { $set: { value: finalValue } },
       { new: true, upsert: true }
     ).lean();
     await logAudit({
@@ -539,8 +554,16 @@ export async function patchSuperSettingsHandler(req, res, next) {
       action: 'super.setting.update',
       entity: 'Setting',
       entityId: key,
-      after: { key, value },
+      after: { key, value: finalValue },
     });
+    if (key === 'disaster_mode') {
+      const enabled = typeof finalValue === 'object' ? Boolean(finalValue?.enabled) : Boolean(finalValue);
+      const pincode = typeof finalValue === 'object' ? String(finalValue?.pincode || '') : '';
+      const area = typeof finalValue === 'object' ? String(finalValue?.area || '') : '';
+      const lat = typeof finalValue === 'object' ? finalValue?.lat ?? null : null;
+      const lng = typeof finalValue === 'object' ? finalValue?.lng ?? null : null;
+      emitEvent('disaster:mode', { enabled, pincode, area, lat, lng });
+    }
     res.json({ setting });
   } catch (err) {
     next(err);
@@ -610,6 +633,63 @@ export async function patchSuperReportHandler(req, res, next) {
     }
 
     res.json({ report, hospital: updatedHospital });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSuperAnalyticsHandler(_req, res, next) {
+  try {
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 86400000);
+    const [logs, hospitals, resources] = await Promise.all([
+      SearchLog.find({ created_at: { $gte: fourteenDaysAgo } }).lean(),
+      Hospital.find({ status: 'approved' }).select('name location trust_score type').lean(),
+      Resource.find({}).lean(),
+    ]);
+
+    const unmetLogs = logs.filter((l) => l.result_count === 0);
+
+    const areaMap = new Map();
+    const resMap = new Map();
+    for (const l of unmetLogs) {
+      const area = l.area_label || 'Delhi';
+      areaMap.set(area, (areaMap.get(area) || 0) + 1);
+      const rType = l.resource_type || 'any';
+      resMap.set(rType, (resMap.get(rType) || 0) + 1);
+    }
+
+    const unmetByArea = Array.from(areaMap.entries())
+      .map(([area, count]) => ({ area, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const unmetByResource = Array.from(resMap.entries())
+      .map(([resource, count]) => ({ resource: resource.toUpperCase(), count }))
+      .sort((a, b) => b.count - a.count);
+
+    const capacityByHospital = hospitals.map((h) => {
+      const hRes = resources.filter((r) => String(r.hospital_id) === String(h._id));
+      const total = hRes.reduce((s, r) => s + r.total, 0);
+      const available = hRes.reduce((s, r) => s + r.available, 0);
+      return {
+        _id: h._id,
+        name: h.name,
+        location: h.location,
+        total,
+        available,
+        pctAvailable: total > 0 ? Math.round((available / total) * 100) : 0,
+      };
+    });
+
+    res.json({
+      totals: {
+        searches14d: logs.length,
+        unmet14d: unmetLogs.length,
+      },
+      unmetByArea,
+      unmetByResource,
+      capacityByHospital,
+    });
   } catch (err) {
     next(err);
   }

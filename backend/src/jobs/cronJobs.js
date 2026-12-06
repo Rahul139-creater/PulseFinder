@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { expireOverdueRequests } from '../services/bedHoldService.js';
+import { BloodRequest } from '../models/index.js';
 import {
   syncAllActiveCities,
   bootstrapMajorIndianCities,
@@ -22,6 +23,11 @@ export function startCronJobs() {
           `[Cron] Expired bed requests: pending=${res.expiredPending}, accepted=${res.expiredAccepted}`
         );
       }
+      // Silently archive matched blood requests older than 24 hours
+      await BloodRequest.updateMany(
+        { status: 'matched', expires_at: { $lt: new Date() } },
+        { $set: { status: 'fulfilled' } }
+      );
     } catch (err) {
       console.error('[Cron] Error expiring bed requests:', err.message);
     }

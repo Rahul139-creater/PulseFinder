@@ -12,7 +12,9 @@ import { env } from '../config/env.js';
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -171,6 +173,88 @@ out center tags ${limit};
 `.trim();
 }
 
+async function fetchNominatimHospitalsFallback({
+  cityName,
+  state = 'India',
+  centerLat,
+  centerLng,
+  radiusKm = 25,
+  limit = 40,
+}) {
+  const results = [];
+  const seen = new Set();
+  const urls = [];
+
+  if (Number.isFinite(centerLat) && Number.isFinite(centerLng)) {
+    const dLat = radiusKm / 111;
+    const dLng = radiusKm / (111 * Math.max(0.2, Math.cos((centerLat * Math.PI) / 180)));
+    const minLng = (centerLng - dLng).toFixed(4);
+    const maxLat = (centerLat + dLat).toFixed(4);
+    const maxLng = (centerLng + dLng).toFixed(4);
+    const minLat = (centerLat - dLat).toFixed(4);
+    urls.push(
+      `https://nominatim.openstreetmap.org/search?q=hospital&viewbox=${minLng},${maxLat},${maxLng},${minLat}&bounded=1&format=json&addressdetails=1&limit=${Math.min(limit, 50)}`
+    );
+  }
+  if (cityName) {
+    urls.push(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+        `hospital in ${cityName}, ${state}, India`
+      )}&format=json&addressdetails=1&limit=${Math.min(limit, 40)}`
+    );
+  }
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'PulseFinder/1.0 (Emergency Hospital Finder)' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) continue;
+      const rows = await res.json();
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        const lat = Number(row.lat);
+        const lng = Number(row.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        const osmType = row.osm_type === 'way' || row.osm_type === 'relation' ? row.osm_type : 'node';
+        const osmId = row.osm_id || Math.abs(Math.round(lat * 1e5)) + Math.abs(Math.round(lng * 1e5));
+        const rawName =
+          row.name ||
+          row.namedetails?.name ||
+          String(row.display_name || '')
+            .split(',')[0]
+            .trim();
+        if (!rawName) continue;
+        const normalized = normalizeOsmElement(
+          {
+            type: osmType,
+            id: osmId,
+            lat,
+            lon: lng,
+            tags: {
+              name: rawName,
+              'addr:city': row.address?.city || row.address?.town || row.address?.state_district || cityName,
+              'addr:suburb': row.address?.suburb || row.address?.neighbourhood || '',
+              'addr:street': row.address?.road || '',
+              'addr:postcode': row.address?.postcode || '',
+            },
+          },
+          cityName
+        );
+        if (normalized && !seen.has(normalized.external_id)) {
+          seen.add(normalized.external_id);
+          results.push(normalized);
+        }
+      }
+      if (results.length >= 10) break;
+    } catch {
+      // try next fallback URL
+    }
+  }
+  return results;
+}
+
 export async function fetchOsmHospitalsForCity({
   cityName,
   state = 'India',
@@ -208,13 +292,18 @@ export async function fetchOsmHospitalsForCity({
           'User-Agent': 'PulseFinder/1.0 (Emergency Hospital Finder)',
         },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(12000),
       });
       if (!res.ok) {
         lastErr = new Error(`Overpass API returned HTTP ${res.status}`);
         continue;
       }
-      const data = await res.json();
+      const rawText = await res.text();
+      if (!rawText.trim().startsWith('{')) {
+        lastErr = new Error(`Overpass API returned non-JSON response from ${endpoint}`);
+        continue;
+      }
+      const data = JSON.parse(rawText);
       const elements = Array.isArray(data?.elements) ? data.elements : [];
       const seen = new Set();
       const hospitals = [];
@@ -224,13 +313,31 @@ export async function fetchOsmHospitalsForCity({
         seen.add(normalized.external_id);
         hospitals.push(normalized);
       }
-      return {
-        hospitals,
-        center: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
-      };
+      if (hospitals.length > 0) {
+        return {
+          hospitals,
+          center: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+        };
+      }
     } catch (err) {
       lastErr = err;
     }
+  }
+
+  // Fallback to Nominatim hospital POI search if Overpass mirrors are busy or empty
+  const fallbackHospitals = await fetchNominatimHospitalsFallback({
+    cityName,
+    state,
+    centerLat: lat,
+    centerLng: lng,
+    radiusKm,
+    limit,
+  });
+  if (fallbackHospitals.length > 0) {
+    return {
+      hospitals: fallbackHospitals,
+      center: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null,
+    };
   }
 
   throw lastErr || new Error('Failed to fetch hospital directory from Overpass API');
@@ -293,12 +400,16 @@ export async function syncCityHospitals({
   const cleanState = String(state || env.city.state || 'India').trim();
   const startedAt = Date.now();
 
-  // Distributed lock guard: prevent overlapping sync runs for the same city
-  const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000);
+  // Distributed lock guard: prevent overlapping sync runs for the same city (90s stale timeout)
+  const ninetySecAgo = new Date(Date.now() - 90 * 1000);
+  await SyncJobRun.updateMany(
+    { city_name: cleanCity, status: 'running', started_at: { $lte: ninetySecAgo } },
+    { $set: { status: 'failed', error: 'Stale sync run timed out', finished_at: new Date() } }
+  );
   const activeRun = await SyncJobRun.findOne({
     city_name: cleanCity,
     status: 'running',
-    started_at: { $gt: tenMinAgo },
+    started_at: { $gt: ninetySecAgo },
   }).lean();
   if (activeRun) {
     const err = new Error(`Hospital sync already running for ${cleanCity}`);
@@ -570,7 +681,12 @@ export async function ensureNearbyHospitalsDiscovered({
         defaultApproved: true,
         trigger: 'auto_geo',
       });
-      geoTileSyncedAt.set(tileKey, Date.now());
+      if ((run?.inserted_count || 0) > 0 || (run?.updated_count || 0) > 0) {
+        geoTileSyncedAt.set(tileKey, Date.now());
+      } else {
+        // Short 2-min cooldown if 0 hospitals were returned so user can retry
+        geoTileSyncedAt.set(tileKey, Date.now() - twentyFourHours + 2 * 60 * 1000);
+      }
       if (geoTileSyncedAt.size > 2000) geoTileSyncedAt.clear();
       return run;
     } catch (err) {

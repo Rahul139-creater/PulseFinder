@@ -10,6 +10,7 @@ import {
   Shield,
   Flag,
   Activity,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -22,6 +23,7 @@ export default function SuperLayout({ children }) {
     { to: '/super', label: 'Overview', icon: LayoutDashboard },
     { to: '/super/hospitals', label: 'Hospitals', icon: Building2 },
     { to: '/super/reports', label: 'Reports', icon: Flag },
+    { to: '/super/analytics', label: 'Analytics', icon: BarChart3 },
     { to: '/super/users', label: 'Users & Cities', icon: Users },
     { to: '/super/audit', label: 'Audit Logs', icon: FileText },
     { to: '/super/settings', label: 'Settings & News', icon: Settings },

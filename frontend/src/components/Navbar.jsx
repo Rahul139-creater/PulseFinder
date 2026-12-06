@@ -132,12 +132,12 @@ export default function Navbar() {
                     className="px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-all min-h-10 flex items-center gap-2"
                   >
                     <User className="w-4 h-4" />
-                    <span className="max-w-28 truncate">{user.name || 'Account'}</span>
+                    <span className="max-w-28 truncate">{user.name || t('account')}</span>
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    aria-label="Logout"
+                    aria-label={t('logout')}
                     className="px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-all min-h-10 flex items-center gap-1.5"
                   >
                     <LogOut className="w-4 h-4" />
@@ -202,7 +202,7 @@ export default function Navbar() {
                 <span>
                   {t('location')}:{' '}
                   <strong className="text-blue-700">
-                    {pendingGps ? `${pendingGps.label} (Ready)` : location.label}
+                    {pendingGps ? `${pendingGps.label} (${t('ready')})` : location.label}
                   </strong>
                 </span>
               </div>
@@ -331,7 +331,7 @@ export default function Navbar() {
                       className="min-h-11 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-semibold flex items-center justify-center gap-2 transition-all"
                     >
                       <User className="w-4 h-4" />
-                      <span>{user.name || 'My Account'}</span>
+                      <span>{user.name || t('my_account')}</span>
                     </Link>
                     <button
                       type="button"
@@ -339,7 +339,7 @@ export default function Navbar() {
                       className="min-h-11 px-3 rounded-xl border border-red-200 text-red-600 font-semibold flex items-center justify-center gap-2 hover:bg-red-50 transition-all"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>Logout</span>
+                      <span>{t('logout')}</span>
                     </button>
                   </>
                 ) : (

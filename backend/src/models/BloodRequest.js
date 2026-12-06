@@ -19,6 +19,10 @@ const bloodRequestSchema = new mongoose.Schema(
       default: 'open',
     },
     accepted_by_donor_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Donor', default: null },
+    accepted_donor_name: { type: String, default: '' },
+    accepted_donor_phone: { type: String, default: '' },
+    matched_at: { type: Date, default: null },
+    expires_at: { type: Date, default: null },
   },
   { timestamps: true }
 );

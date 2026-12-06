@@ -26,7 +26,7 @@ export async function sendEmailOrPhoneOtp(target) {
   });
 
   let emailSent = false;
-  if (cleanTarget.includes('@') && env.smtp.user && env.smtp.pass) {
+  if (env.nodeEnv !== 'test' && !process.env.VITEST && cleanTarget.includes('@') && env.smtp.user && env.smtp.pass) {
     const transporter = nodemailer.createTransport({
       host: env.smtp.host,
       port: env.smtp.port,

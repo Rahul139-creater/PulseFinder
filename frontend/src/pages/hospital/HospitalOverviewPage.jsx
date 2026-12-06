@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ArrowRight, AlertOctagon } from 'lucide-react';
 import api from '../../services/api';
+import { useSocket } from '../../context/SocketContext';
 import { FreshnessBadge } from '../../components/StatusBadges';
 
 export default function HospitalOverviewPage() {
+  const socket = useSocket();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState('');
+  const [disaster, setDisaster] = useState({ enabled: false, pincode: '', area: '' });
 
   async function loadOverview() {
     setLoading(true);
@@ -22,7 +25,30 @@ export default function HospitalOverviewPage() {
 
   useEffect(() => {
     loadOverview();
+    api
+      .get('/public/disaster-board')
+      .then((res) =>
+        setDisaster({
+          enabled: Boolean(res.data?.disaster_mode),
+          pincode: res.data?.pincode || '',
+          area: res.data?.area || '',
+        })
+      )
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+    function onDisaster(p) {
+      setDisaster({
+        enabled: Boolean(p?.enabled),
+        pincode: p?.pincode || '',
+        area: p?.area || '',
+      });
+    }
+    socket.on('disaster:mode', onDisaster);
+    return () => socket.off('disaster:mode', onDisaster);
+  }, [socket]);
 
   async function handleConfirmAll() {
     setConfirming(true);
@@ -65,6 +91,28 @@ export default function HospitalOverviewPage() {
           <span>{confirming ? 'Confirming...' : 'Data is Correct (Confirm All)'}</span>
         </button>
       </div>
+
+      {(() => {
+        const hPin = data?.hospital?.pincode || '';
+        const inZone =
+          disaster.enabled &&
+          (!disaster.pincode ||
+            hPin === disaster.pincode ||
+            hPin.slice(0, 3) === disaster.pincode.slice(0, 3));
+        return inZone;
+      })() && (
+        <div className="bg-red-50 border border-red-200 text-[#DC2626] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm font-bold">
+          <div className="flex items-center gap-2">
+            <AlertOctagon className="w-5 h-5 shrink-0" />
+            <span>
+              DISASTER ALERT ACTIVE {disaster.pincode ? `in ${disaster.area} (${disaster.pincode})` : ''} — Please keep your bed &amp; oxygen counts updated!
+            </span>
+          </div>
+          <Link to="/disaster" className="px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-xs font-bold">
+            View Capacity Board
+          </Link>
+        </div>
+      )}
 
       {msg && (
         <div className="bg-emerald-50 border border-emerald-200 text-[#15803D] rounded-xl p-3 text-sm font-semibold">

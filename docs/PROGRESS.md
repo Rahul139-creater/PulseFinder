@@ -1,17 +1,12 @@
 # PulseFinder — Build Progress
 
 ## Completed Work
-- **Phase 1: Setup, Database & Seed** (18+ Mongoose models, `2dsphere` indexes, Delhi seed data)
-- **Phase 2: Public Search, Map, Detail, SOS & Blood Search** (`$geoNear` search, Hindi/English i18n, GPS/Pincode location, Leaflet map, SOS top 3, blood search)
-- **Phase 3: Auth, Hospital Dashboard, Super Admin Approval & Live Updates** (httpOnly JWT, CSRF, role & hospital ownership guards, Socket.IO `resource:updated`)
-- **Phase 4: Bed Hold, Pre-Arrival, Referral & Reports**
-  - Mock OTP send/verify (`/api/otp/send`, `/api/otp/verify`, `/dev-inbox` viewer)
-  - Atomic Bed Hold (`findOneAndUpdate` with `available > 0`), 5-min hospital response window, 30-min hold expiry (`node-cron`), `"I am coming"` ETA, live countdown tracking (`/request/:code`), audio alert on Hospital Requests page (`/hospital/requests`).
-  - Hospital-to-hospital referrals (`/hospital/referrals`).
-  - Wrong-information reports (`/api/reports`, `/super/reports`) reducing `trust_score` by 10 when verified.
-  - Tests: `backend/tests/phase4_holds.test.js` (14/14 total backend tests passing).
+- **Phase 1:** Setup, 18+ Mongoose models, `2dsphere` indexes, Delhi seed script.
+- **Phase 2:** Public search (`$geoNear`), Leaflet map, Hospital detail, One-Tap SOS, Blood search, Hindi/English i18n.
+- **Phase 3:** Auth (`httpOnly` JWT + CSRF), Hospital Admin/Staff portal, Super Admin Control Room, Live Socket.IO `resource:updated`.
+- **Phase 4:** Email OTP (`nodemailer`), Atomic Bed Hold (5m accept / 30m hold / cron expiry), Pre-Arrival ETA, Referrals, Wrong-info Reports (`-10` trust score).
+- **Phase 5:** Blood Broadcast (masked phone until donor accepts, live sound alert, Cancel + 24h silent archive, Share Location with Donor), Consent Donor Registry (`/donate`), Recharts Analytics + City Capacity Map, Installable PWA + offline last-search cache.
+- **Phase 6:** Simulated Ambulance Tracking (`/ambulance/:id`), Voice Search (Web Speech API), City Disaster Mode (`/disaster` + Super Admin toggle), Embeddable Widget (`/embed/:slug`), and updated `README.md`.
 
 ## Pending Work
-- **Phase 5:** Blood broadcast, donors, analytics, PWA
-- **Phase 6:** Ambulance simulation, voice, disaster mode, embed widget
-- **Phase 7:** Full E2E tests, README, screenshots, deploy guide, VIVA.md
+- **Phase 7:** Playwright E2E tests, final screenshots/deploy guide, and `docs/VIVA.md` (Hinglish).

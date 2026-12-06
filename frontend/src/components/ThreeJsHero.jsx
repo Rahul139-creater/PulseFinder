@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   AlertOctagon,
   Search,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export default function ThreeJsHero({ onStartSOS }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   function handleSosClick() {
@@ -45,19 +47,18 @@ export default function ThreeJsHero({ onStartSOS }) {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-600" />
               </span>
-              <span>Live Hospital Network • Real-Time Availability</span>
+              <span>{t('hero_badge')}</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 leading-[1.1] tracking-tight">
-              Find Hospitals{' '}
+              {t('hero_title_1')}{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500">
-                Instantly
+                {t('hero_title_2')}
               </span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-              Emergency hospital, ICU bed, ventilator, and blood bank finder powered by
-              live hospital telemetry and one-tap SOS dispatch.
+              {t('hero_sub')}
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -69,7 +70,7 @@ export default function ThreeJsHero({ onStartSOS }) {
                 <span className="w-7 h-7 rounded-lg bg-red-500 text-white flex items-center justify-center shadow-sm">
                   <AlertOctagon className="w-4 h-4" />
                 </span>
-                <span>Start Emergency SOS</span>
+                <span>{t('hero_start_sos')}</span>
               </button>
 
               <Link
@@ -77,24 +78,24 @@ export default function ThreeJsHero({ onStartSOS }) {
                 className="px-7 py-4 rounded-2xl border border-blue-200 bg-white/90 backdrop-blur-md text-slate-800 font-bold text-base sm:text-lg shadow-sm hover:bg-blue-50/70 hover:border-blue-300 transition-all hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
               >
                 <Search className="w-5 h-5 text-blue-600" />
-                <span>Search Hospitals</span>
+                <span>{t('hero_search_hospitals')}</span>
               </Link>
             </div>
 
             <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600 font-medium">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>24×7 Emergency</span>
+                <span>{t('hero_24x7')}</span>
               </div>
               <div className="hidden sm:block w-px h-4 bg-slate-300" />
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-blue-600" />
-                <span>Real-Time Beds</span>
+                <span>{t('hero_realtime_beds')}</span>
               </div>
               <div className="hidden sm:block w-px h-4 bg-slate-300" />
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-sky-500" />
-                <span>Verified Blood Stock</span>
+                <span>{t('hero_verified_blood')}</span>
               </div>
             </div>
           </motion.div>
@@ -129,9 +130,9 @@ export default function ThreeJsHero({ onStartSOS }) {
               </div>
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Blood Stock
+                  {t('hero_blood_stock')}
                 </div>
-                <div className="text-sm font-bold text-slate-900">O+ • A+ • AB+ Ready</div>
+                <div className="text-sm font-bold text-slate-900">{t('hero_blood_ready')}</div>
               </div>
             </motion.div>
 
@@ -145,8 +146,8 @@ export default function ThreeJsHero({ onStartSOS }) {
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-slate-900">15+ Hospitals</div>
-                <div className="text-[11px] text-emerald-600 font-semibold">Live Verified</div>
+                <div className="text-xs font-bold text-slate-900">{t('hero_15_hospitals')}</div>
+                <div className="text-[11px] text-emerald-600 font-semibold">{t('hero_live_verified')}</div>
               </div>
             </motion.div>
 
@@ -159,16 +160,16 @@ export default function ThreeJsHero({ onStartSOS }) {
                   </div>
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                      Delhi Emergency Grid
+                      {t('hero_grid_label')}
                     </div>
                     <div className="text-sm font-bold text-slate-900">
-                      Live Bed &amp; ICU Telemetry
+                      {t('hero_telemetry')}
                     </div>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  LIVE
+                  {t('hero_live')}
                 </span>
               </div>
 
@@ -177,9 +178,9 @@ export default function ThreeJsHero({ onStartSOS }) {
                 <div className="flex items-center justify-between text-[11px] text-sky-200 mb-1">
                   <span className="flex items-center gap-1.5 font-medium">
                     <HeartPulse className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-                    Emergency Pulse Monitor
+                    {t('hero_pulse_monitor')}
                   </span>
-                  <span className="font-mono text-emerald-300 font-semibold">SYNC OK</span>
+                  <span className="font-mono text-emerald-300 font-semibold">{t('hero_sync_ok')}</span>
                 </div>
                 <svg viewBox="0 0 260 52" className="w-full h-11 overflow-visible">
                   <path
@@ -203,9 +204,9 @@ export default function ThreeJsHero({ onStartSOS }) {
               {/* Resource Status Bars */}
               <div className="space-y-2.5">
                 {[
-                  { label: 'ICU Beds Available', pct: 78, count: '200+', bar: 'bg-blue-600' },
-                  { label: 'Oxygen & Ventilators', pct: 64, count: '95+', bar: 'bg-sky-500' },
-                  { label: 'Blood Units Active', pct: 86, count: '500+', bar: 'bg-indigo-600' },
+                  { label: t('hero_icu_avail'), pct: 78, count: '200+', bar: 'bg-blue-600' },
+                  { label: t('hero_oxy_vent'), pct: 64, count: '95+', bar: 'bg-sky-500' },
+                  { label: t('hero_blood_active'), pct: 86, count: '500+', bar: 'bg-indigo-600' },
                 ].map((item, idx) => (
                   <div key={item.label} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -239,10 +240,10 @@ export default function ThreeJsHero({ onStartSOS }) {
               </div>
               <div>
                 <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <span>1.4 km away</span>
+                  <span>{t('hero_1_4_km')}</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 </div>
-                <div className="text-[11px] text-slate-500">Avg Dispatch &lt; 5 min</div>
+                <div className="text-[11px] text-slate-500">{t('hero_avg_dispatch')}</div>
               </div>
             </motion.div>
 
@@ -253,7 +254,7 @@ export default function ThreeJsHero({ onStartSOS }) {
               className="hidden sm:flex absolute bottom-4 left-2 xl:left-4 z-20 bg-blue-600 text-white rounded-2xl px-3.5 py-2 shadow-lg shadow-blue-600/30 items-center gap-2"
             >
               <BedDouble className="w-4 h-4 text-sky-200" />
-              <span className="text-xs font-bold">Instant Bed Hold</span>
+              <span className="text-xs font-bold">{t('hero_instant_hold')}</span>
             </motion.div>
           </motion.div>
         </div>

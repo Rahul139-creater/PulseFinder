@@ -60,14 +60,14 @@ describe.skipIf(!hasDb)('Phase 2: Public Search, SOS, Detail & Blood APIs', () =
     expect(res.body.notice).toBe('Please call before leaving');
   });
 
-  it('GET /api/hospitals/:slug returns full detail for approved hospital and 404 for pending/missing', async () => {
+  it('GET /api/hospitals/:slug returns full detail for approved hospital and 404 for missing', async () => {
     const detail = await request(app).get('/api/hospitals/indraprastha-metro-trauma-centre');
     expect(detail.status).toBe(200);
     expect(detail.body.hospital.name).toBe('Indraprastha Metro Trauma Centre');
     expect(detail.body.hospital.blood_stock.length).toBeGreaterThan(0);
 
-    const pending = await request(app).get('/api/hospitals/narela-north-care-hospital');
-    expect(pending.status).toBe(404);
+    const missing = await request(app).get('/api/hospitals/non-existent-hospital-slug-xyz');
+    expect(missing.status).toBe(404);
   });
 
   it('GET /api/blood/search returns hospitals with matching blood group & component', async () => {

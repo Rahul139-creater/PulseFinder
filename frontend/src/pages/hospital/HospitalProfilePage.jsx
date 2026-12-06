@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../../services/api';
 
 export default function HospitalProfilePage() {
-  const [form, setForm] = useState({ phone: '', emergency_phone: '', address: '', is_24x7: true });
+  const [form, setForm] = useState({ slug: '', phone: '', emergency_phone: '', address: '', is_24x7: true });
   const [saved, setSaved] = useState(false);
 
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
@@ -17,6 +17,7 @@ export default function HospitalProfilePage() {
     api.get('/hospital/profile').then(({ data }) => {
       if (data.hospital) {
         setForm({
+          slug: data.hospital.slug || '',
           phone: data.hospital.phone || '',
           emergency_phone: data.hospital.emergency_phone || '',
           address: data.hospital.address || '',

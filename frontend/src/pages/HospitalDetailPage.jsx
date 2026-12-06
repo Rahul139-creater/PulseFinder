@@ -214,7 +214,7 @@ export default function HospitalDetailPage() {
             className="min-h-12 px-4 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm flex items-center justify-center gap-2"
           >
             <Clock className="w-4 h-4 shrink-0" />
-            <span>Hold Bed / I am Coming</span>
+            <span>{t('hold_bed_btn')}</span>
           </button>
           <button
             type="button"
@@ -222,7 +222,7 @@ export default function HospitalDetailPage() {
             className="min-h-12 px-4 rounded-xl border border-amber-300 bg-amber-50 text-[#B45309] font-bold text-sm flex items-center justify-center gap-2 hover:bg-amber-100"
           >
             <Flag className="w-4 h-4 shrink-0" />
-            <span>Report</span>
+            <span>{t('report_btn')}</span>
           </button>
         </div>
       </section>
@@ -336,16 +336,16 @@ export default function HospitalDetailPage() {
       {holdOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleHoldSubmit} className="bg-white rounded-2xl p-6 max-w-md w-full space-y-3.5 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">Hold Bed &amp; Pre-Arrival Alert</h3>
+            <h3 className="text-lg font-bold text-slate-900">{t('hold_modal_title')}</h3>
             <p className="text-xs text-slate-600">
-              Hospital has 5 min to accept. Once accepted, 1 unit is held for 30 min.
+              {t('hold_modal_sub')}
             </p>
             {holdErr && <p className="text-xs text-[#DC2626] font-semibold">{holdErr}</p>}
 
             <input
               type="text"
               required
-              placeholder="Patient full name"
+              placeholder={t('patient_full_name')}
               value={holdForm.name}
               onChange={(e) => setHoldForm({ ...holdForm, name: e.target.value })}
               className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
@@ -353,7 +353,7 @@ export default function HospitalDetailPage() {
             <input
               type="text"
               required
-              placeholder="Phone number (10 digits)"
+              placeholder={t('phone_10_digits')}
               value={holdForm.phone}
               onChange={(e) => setHoldForm({ ...holdForm, phone: e.target.value })}
               className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
@@ -364,7 +364,7 @@ export default function HospitalDetailPage() {
                 type="email"
                 required
                 disabled={otpVerified}
-                placeholder="Email for OTP verification"
+                placeholder={t('email_for_otp')}
                 value={holdForm.email}
                 onChange={(e) => setHoldForm({ ...holdForm, email: e.target.value })}
                 className="flex-1 min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
@@ -376,7 +376,7 @@ export default function HospitalDetailPage() {
                   onClick={handleSendOtp}
                   className="min-h-10 px-3 rounded-lg bg-[#1D4ED8] text-white text-xs font-bold disabled:opacity-50"
                 >
-                  {sendingOtp ? 'Sending...' : otpSent ? 'Resend' : 'Send OTP'}
+                  {sendingOtp ? t('sending') : otpSent ? t('resend') : t('send_otp')}
                 </button>
               )}
             </div>
@@ -384,13 +384,13 @@ export default function HospitalDetailPage() {
             {otpSent && !otpVerified && (
               <div className="space-y-1.5">
                 <p className="text-xs text-emerald-700 font-medium">
-                  OTP sent to <strong>{holdForm.email}</strong>. Please check your inbox.
+                  {t('otp_sent_to')} <strong>{holdForm.email}</strong>. {t('check_inbox')}
                 </p>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     maxLength={6}
-                    placeholder="Enter 6-digit OTP"
+                    placeholder={t('enter_6_otp')}
                     value={holdForm.otp}
                     onChange={(e) => setHoldForm({ ...holdForm, otp: e.target.value })}
                     className="flex-1 min-h-10 px-3 rounded-lg border border-slate-300 text-sm font-mono"
@@ -400,7 +400,7 @@ export default function HospitalDetailPage() {
                     onClick={handleVerifyOtp}
                     className="min-h-10 px-3 rounded-lg bg-[#15803D] text-white text-xs font-bold"
                   >
-                    Verify OTP
+                    {t('verify_otp')}
                   </button>
                 </div>
               </div>
@@ -414,12 +414,12 @@ export default function HospitalDetailPage() {
                     onChange={(e) => setHoldForm({ ...holdForm, resource_type: e.target.value })}
                     className="min-h-10 px-3 rounded-lg border border-slate-300 text-sm uppercase"
                   >
-                    <option value="icu">ICU</option>
-                    <option value="ventilator">Ventilator</option>
-                    <option value="oxygen">Oxygen</option>
-                    <option value="general">General</option>
-                    <option value="nicu">NICU</option>
-                    <option value="emergency">Emergency</option>
+                    <option value="icu">{t('res_icu')}</option>
+                    <option value="ventilator">{t('res_ventilator')}</option>
+                    <option value="oxygen">{t('res_oxygen')}</option>
+                    <option value="general">{t('res_general')}</option>
+                    <option value="nicu">{t('res_nicu')}</option>
+                    <option value="emergency">{t('res_emergency')}</option>
                   </select>
                   <input
                     type="number"
@@ -427,7 +427,7 @@ export default function HospitalDetailPage() {
                     max={180}
                     value={holdForm.eta_min}
                     onChange={(e) => setHoldForm({ ...holdForm, eta_min: e.target.value })}
-                    placeholder="ETA (min)"
+                    placeholder={t('eta_min_placeholder')}
                     className="min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
                   />
                 </div>
@@ -435,7 +435,7 @@ export default function HospitalDetailPage() {
                   type="text"
                   value={holdForm.note}
                   onChange={(e) => setHoldForm({ ...holdForm, note: e.target.value })}
-                  placeholder="Optional note (e.g. Trauma patient)"
+                  placeholder={t('optional_note_trauma')}
                   className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
                 />
               </>
@@ -447,14 +447,14 @@ export default function HospitalDetailPage() {
                 onClick={() => setHoldOpen(false)}
                 className="min-h-10 px-4 rounded-lg border border-slate-300 text-sm font-semibold"
               >
-                Close
+                {t('close')}
               </button>
               <button
                 type="submit"
                 disabled={!otpVerified}
                 className="flex-1 min-h-10 rounded-lg bg-[#15803D] text-white text-sm font-bold disabled:opacity-40"
               >
-                Send Hold Request
+                {t('send_hold_request')}
               </button>
             </div>
           </form>
@@ -465,9 +465,9 @@ export default function HospitalDetailPage() {
       {reportOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleReportSubmit} className="bg-white rounded-2xl p-6 max-w-md w-full space-y-3.5 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">Report Wrong Information</h3>
+            <h3 className="text-lg font-bold text-slate-900">{t('report_wrong_info')}</h3>
             {reportMsg ? (
-              <p className="text-sm font-semibold text-[#15803D]">{reportMsg}</p>
+              <p className="text-sm font-semibold text-[#15803D]">{t('report_sent_msg')}</p>
             ) : (
               <>
                 <select
@@ -475,17 +475,17 @@ export default function HospitalDetailPage() {
                   onChange={(e) => setReportForm({ ...reportForm, reason: e.target.value })}
                   className="w-full min-h-10 px-3 rounded-lg border border-slate-300 text-sm"
                 >
-                  <option value="no_beds_available">No beds available at hospital</option>
-                  <option value="wrong_phone">Phone number not reachable / wrong</option>
-                  <option value="closed">Hospital/department closed</option>
-                  <option value="wrong_blood_stock">Wrong blood stock info</option>
-                  <option value="other">Other</option>
+                  <option value="no_beds_available">{t('report_no_beds')}</option>
+                  <option value="wrong_phone">{t('report_wrong_phone')}</option>
+                  <option value="closed">{t('report_closed')}</option>
+                  <option value="wrong_blood_stock">{t('report_wrong_blood')}</option>
+                  <option value="other">{t('report_other')}</option>
                 </select>
                 <textarea
                   rows={3}
                   value={reportForm.note}
                   onChange={(e) => setReportForm({ ...reportForm, note: e.target.value })}
-                  placeholder="Additional details..."
+                  placeholder={t('additional_details')}
                   className="w-full p-3 rounded-lg border border-slate-300 text-sm"
                 />
                 <div className="flex gap-2">
@@ -494,13 +494,13 @@ export default function HospitalDetailPage() {
                     onClick={() => setReportOpen(false)}
                     className="min-h-10 px-4 rounded-lg border border-slate-300 text-sm font-semibold"
                   >
-                    Cancel
+                    {t('cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-1 min-h-10 rounded-lg bg-[#B45309] text-white text-sm font-bold"
                   >
-                    Submit Report
+                    {t('submit_report')}
                   </button>
                 </div>
               </>

@@ -8,6 +8,7 @@ import {
   User,
   BedRequest,
   Referral,
+  SearchLog,
   RESOURCE_TYPES,
   BLOOD_GROUPS,
   BLOOD_COMPONENTS,
@@ -470,6 +471,64 @@ export async function patchHospitalReferralHandler(req, res, next) {
       return res.status(404).json({ error: 'Incoming referral not found for your hospital' });
     }
     res.json({ referral });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getHospitalAnalyticsHandler(req, res, next) {
+  try {
+    const hospitalId = req.user.hospital_id;
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 86400000);
+
+    const [requests, resources, totalSearches] = await Promise.all([
+      BedRequest.find({ hospital_id: hospitalId, createdAt: { $gte: fourteenDaysAgo } }).lean(),
+      Resource.find({ hospital_id: hospitalId }).lean(),
+      SearchLog.countDocuments({ created_at: { $gte: fourteenDaysAgo } }),
+    ]);
+
+    const summary = {
+      received: requests.length,
+      accepted: requests.filter((r) => ['accepted', 'arrived'].includes(r.status)).length,
+      arrived: requests.filter((r) => r.status === 'arrived').length,
+      rejected: requests.filter((r) => r.status === 'rejected').length,
+      expired: requests.filter((r) => r.status === 'expired').length,
+      pending: requests.filter((r) => r.status === 'pending').length,
+      searchViews14d: totalSearches,
+    };
+
+    const occupancy = resources.map((r) => {
+      const used = Math.max(0, r.total - r.available);
+      const pct = r.total > 0 ? Math.round((used / r.total) * 100) : 0;
+      return {
+        type: r.type.toUpperCase(),
+        total: r.total,
+        available: r.available,
+        occupied: used,
+        occupancyPct: pct,
+      };
+    });
+
+    const dailyMap = new Map();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const key = d.toISOString().slice(0, 10);
+      dailyMap.set(key, { date: key.slice(5), received: 0, accepted: 0 });
+    }
+    for (const r of requests) {
+      const key = new Date(r.createdAt).toISOString().slice(0, 10);
+      if (dailyMap.has(key)) {
+        const entry = dailyMap.get(key);
+        entry.received++;
+        if (['accepted', 'arrived'].includes(r.status)) entry.accepted++;
+      }
+    }
+
+    res.json({
+      summary,
+      occupancy,
+      trend: Array.from(dailyMap.values()),
+    });
   } catch (err) {
     next(err);
   }
