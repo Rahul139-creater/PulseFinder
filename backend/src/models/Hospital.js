@@ -25,6 +25,9 @@ const hospitalSchema = new mongoose.Schema(
       default: 'pending',
     },
     trust_score: { type: Number, default: 100, min: 0, max: 100 },
+    external_source: { type: String, trim: true, default: null },
+    external_id: { type: String, trim: true, default: null },
+    last_synced_at: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -32,5 +35,15 @@ const hospitalSchema = new mongoose.Schema(
 hospitalSchema.index({ location: '2dsphere' });
 hospitalSchema.index({ city_id: 1, status: 1 });
 hospitalSchema.index({ pincode: 1, status: 1 });
+hospitalSchema.index(
+  { external_source: 1, external_id: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      external_source: { $type: 'string' },
+      external_id: { $type: 'string' },
+    },
+  }
+);
 
 export default mongoose.model('Hospital', hospitalSchema);

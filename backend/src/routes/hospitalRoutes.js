@@ -26,6 +26,11 @@ import {
   createHospitalReferralHandler,
   patchHospitalReferralHandler,
 } from '../controllers/hospitalController.js';
+import {
+  getHospitalIntegrationHandler,
+  rotateHospitalApiKeyHandler,
+  toggleHospitalIntegrationHandler,
+} from '../controllers/integrationController.js';
 
 const router = Router();
 
@@ -40,6 +45,9 @@ router.use(
 router.get('/hospital/overview', getHospitalOverviewHandler);
 router.get('/hospital/profile', getHospitalProfileHandler);
 router.patch('/hospital/profile', requireRole('HOSPITAL_ADMIN'), patchHospitalProfileHandler);
+router.get('/hospital/integration', requireRole('HOSPITAL_ADMIN'), getHospitalIntegrationHandler);
+router.post('/hospital/integration/key', requireRole('HOSPITAL_ADMIN'), rotateHospitalApiKeyHandler);
+router.patch('/hospital/integration/toggle', requireRole('HOSPITAL_ADMIN'), toggleHospitalIntegrationHandler);
 
 router.patch('/hospital/resources/:type', patchHospitalResourceHandler);
 router.post('/hospital/resources/confirm-all', confirmAllResourcesHandler);

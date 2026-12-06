@@ -8,6 +8,7 @@ import publicRoutes from './routes/publicRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import hospitalRoutes from './routes/hospitalRoutes.js';
 import superRoutes from './routes/superRoutes.js';
+import integrationRoutes from './routes/integrationRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -44,6 +45,7 @@ export function createApp() {
   app.use('/api', authRoutes);
   app.use('/api', hospitalRoutes);
   app.use('/api', superRoutes);
+  app.use('/api', integrationRoutes);
 
   app.use((err, _req, res, _next) => {
     console.error('[API Error]', err);

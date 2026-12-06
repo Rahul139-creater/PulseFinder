@@ -11,9 +11,12 @@ import {
   AuditLog,
   Announcement,
   Setting,
+  MockMessage,
+  SyncJobRun,
   RESOURCE_TYPES,
 } from '../models/index.js';
 import { logAudit } from '../services/auditService.js';
+import { env } from '../config/env.js';
 
 const hospitalCreateSchema = z.object({
   name: z.string().trim().min(3).max(150),
@@ -64,6 +67,8 @@ export async function getSuperHealthHandler(_req, res, next) {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    const sevenDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
 
     const [
       totalHospitals,
@@ -72,7 +77,11 @@ export async function getSuperHealthHandler(_req, res, next) {
       suspendedHospitals,
       openReports,
       requestsToday,
-      staleHospitalIds,
+      staleAgg,
+      resourceSummaryAgg,
+      requestsByDayAgg,
+      hospitalsByTypeAgg,
+      latestSyncRun,
     ] = await Promise.all([
       Hospital.countDocuments({}),
       Hospital.countDocuments({ status: 'approved' }),
@@ -80,8 +89,79 @@ export async function getSuperHealthHandler(_req, res, next) {
       Hospital.countDocuments({ status: 'suspended' }),
       Report.countDocuments({ status: 'open' }),
       BedRequest.countDocuments({ createdAt: { $gte: todayStart } }),
-      Resource.distinct('hospital_id', { updated_at: { $lt: threeHoursAgo } }),
+      Resource.aggregate([
+        { $group: { _id: '$hospital_id', latestUpdate: { $max: '$updated_at' } } },
+        { $match: { latestUpdate: { $lt: threeHoursAgo } } },
+        { $sort: { latestUpdate: 1 } },
+      ]),
+      Resource.aggregate([
+        {
+          $group: {
+            _id: '$type',
+            total: { $sum: '$total' },
+            available: { $sum: '$available' },
+          },
+        },
+      ]),
+      BedRequest.aggregate([
+        { $match: { createdAt: { $gte: sevenDaysAgo } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+      Hospital.aggregate([
+        { $group: { _id: '$type', count: { $sum: 1 } } },
+      ]),
+      SyncJobRun.findOne({}).sort({ started_at: -1 }).lean(),
     ]);
+
+    const staleMap = new Map(staleAgg.map((r) => [String(r._id), r.latestUpdate]));
+    const staleHospitalsDocs = staleAgg.length
+      ? await Hospital.find({ _id: { $in: staleAgg.map((r) => r._id) }, status: 'approved' })
+          .select('name slug phone city_id')
+          .populate('city_id', 'name')
+          .limit(20)
+          .lean()
+      : [];
+
+    const staleHospitalsList = staleHospitalsDocs.map((h) => ({
+      _id: h._id,
+      name: h.name,
+      slug: h.slug,
+      phone: h.phone,
+      city: h.city_id?.name || '',
+      lastUpdated: staleMap.get(String(h._id)) || null,
+    }));
+
+    const resourceSummaryMap = new Map(
+      resourceSummaryAgg.map((r) => [r._id, { total: r.total, available: r.available }])
+    );
+    const resourceSummary = RESOURCE_TYPES.map((type) => ({
+      type,
+      label: type.toUpperCase(),
+      total: resourceSummaryMap.get(type)?.total || 0,
+      available: resourceSummaryMap.get(type)?.available || 0,
+    }));
+
+    const reqCountMap = new Map(requestsByDayAgg.map((r) => [r._id, r.count]));
+    const requestsByDay = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const key = d.toISOString().slice(0, 10);
+      requestsByDay.push({
+        date: key.slice(5),
+        requests: reqCountMap.get(key) || 0,
+      });
+    }
+
+    const hospitalsByType = hospitalsByTypeAgg.reduce((acc, row) => {
+      if (row._id) acc[row._id] = row.count;
+      return acc;
+    }, {});
 
     res.json({
       db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
@@ -92,7 +172,14 @@ export async function getSuperHealthHandler(_req, res, next) {
         suspendedHospitals,
         openReports,
         requestsToday,
-        staleHospitals: staleHospitalIds.length,
+        staleHospitals: staleHospitalsList.length,
+      },
+      staleHospitalsList,
+      latestSyncRun: latestSyncRun || null,
+      analytics: {
+        resourceSummary,
+        requestsByDay,
+        hospitalsByType,
       },
     });
   } catch (err) {
@@ -203,9 +290,15 @@ export async function deleteSuperHospitalHandler(req, res, next) {
   }
 }
 
-export async function listSuperUsersHandler(_req, res, next) {
+export async function listSuperUsersHandler(req, res, next) {
   try {
-    const users = await User.find({})
+    const filter = {};
+    if (req.query.role) filter.role = String(req.query.role);
+    if (req.query.q) {
+      const rx = { $regex: String(req.query.q).trim(), $options: 'i' };
+      filter.$or = [{ name: rx }, { email: rx }];
+    }
+    const users = await User.find(filter)
       .select('-password_hash')
       .populate('hospital_id', 'name slug')
       .sort({ createdAt: -1 })
@@ -290,11 +383,25 @@ export async function createSuperCityHandler(req, res, next) {
     if (!parsed.success) {
       return res.status(400).json({ error: 'Invalid city data' });
     }
+    const existing = await City.findOne({
+      name: parsed.data.name,
+      state: parsed.data.state,
+    }).lean();
+    if (existing) {
+      return res.status(409).json({ error: 'City already exists in this state' });
+    }
     const city = await City.create({
       name: parsed.data.name,
       state: parsed.data.state,
       center: { type: 'Point', coordinates: [parsed.data.lng, parsed.data.lat] },
       active: true,
+    });
+    await logAudit({
+      actorId: req.user._id,
+      action: 'super.city.create',
+      entity: 'City',
+      entityId: city._id,
+      after: { name: city.name, state: city.state },
     });
     res.status(201).json({ city });
   } catch (err) {
@@ -302,12 +409,64 @@ export async function createSuperCityHandler(req, res, next) {
   }
 }
 
-export async function listAuditLogsHandler(_req, res, next) {
+export async function toggleSuperCityHandler(req, res, next) {
   try {
-    const logs = await AuditLog.find({})
+    const city = await City.findById(req.params.id);
+    if (!city) return res.status(404).json({ error: 'City not found' });
+    const before = { active: city.active };
+    city.active = !city.active;
+    await city.save();
+    await logAudit({
+      actorId: req.user._id,
+      action: 'super.city.toggle',
+      entity: 'City',
+      entityId: city._id,
+      before,
+      after: { active: city.active },
+    });
+    res.json({ ok: true, city });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function remindHospitalHandler(req, res, next) {
+  try {
+    const hospital = await Hospital.findById(req.params.id).select('name slug').lean();
+    if (!hospital) return res.status(404).json({ error: 'Hospital not found' });
+
+    const msg = await MockMessage.create({
+      channel: 'email',
+      to: `hospital:${hospital.slug}`,
+      body: `[Owner Reminder] ${hospital.name}: Please update your live bed, oxygen, and blood counts in the Hospital Portal.`,
+      verified: true,
+    });
+
+    await logAudit({
+      actorId: req.user._id,
+      action: 'super.hospital.remind',
+      entity: 'Hospital',
+      entityId: hospital._id,
+      after: { messageId: msg._id },
+    });
+
+    res.json({ ok: true, message: `Reminder queued for ${hospital.name}` });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listAuditLogsHandler(req, res, next) {
+  try {
+    const filter = {};
+    if (req.query.q) {
+      const rx = { $regex: String(req.query.q).trim(), $options: 'i' };
+      filter.$or = [{ action: rx }, { entity: rx }];
+    }
+    const logs = await AuditLog.find(filter)
       .populate('actor_id', 'name email role')
       .sort({ created_at: -1 })
-      .limit(100)
+      .limit(120)
       .lean();
     res.json({ logs });
   } catch (err) {
@@ -349,7 +508,18 @@ export async function deleteAnnouncementHandler(req, res, next) {
 export async function getSuperSettingsHandler(_req, res, next) {
   try {
     const settings = await Setting.find({}).lean();
-    res.json({ settings });
+    const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+    res.json({
+      settings,
+      config: {
+        auto_sync_enabled:
+          map.auto_sync_enabled !== undefined ? Boolean(map.auto_sync_enabled) : env.sync.autoSyncEnabled,
+        stale_hours_threshold:
+          Number(map.stale_hours_threshold) || env.sync.staleHoursThreshold,
+        bed_hold_pending_minutes: Number(map.bed_hold_pending_minutes) || 5,
+        bed_hold_accepted_minutes: Number(map.bed_hold_accepted_minutes) || 30,
+      },
+    });
   } catch (err) {
     next(err);
   }

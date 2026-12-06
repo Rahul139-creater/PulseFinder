@@ -12,6 +12,7 @@ import {
   RESOURCE_TYPES,
   BLOOD_GROUPS,
   BLOOD_COMPONENTS,
+  User,
   BedRequest,
   Hospital,
   Report,
@@ -24,6 +25,17 @@ import {
   updateBedRequestStatus,
   maskPhone,
 } from '../services/bedHoldService.js';
+import {
+  createGoogleAuthRequest,
+  exchangeGoogleCode,
+  findOrCreateGoogleUser,
+  issueAuthSession,
+  sanitizeUser,
+} from '../services/authService.js';
+import {
+  registerHandler as authRegisterHandler,
+  verifyOtpHandler as authVerifyOtpHandler,
+} from './authController.js';
 import { env } from '../config/env.js';
 
 const nearbySchema = z.object({
@@ -189,6 +201,60 @@ export async function postOtpVerifyHandler(req, res, next) {
       return res.status(400).json({ error: 'Invalid or expired OTP' });
     }
     res.json({ ok: true, verified: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export const postRegisterHandler = authRegisterHandler;
+
+export const postVerifyOtpHandler = authVerifyOtpHandler;
+
+const googleLoginSchema = z.object({
+  code: z.string().min(1),
+  codeVerifier: z.string().min(1),
+});
+
+export async function postGoogleLoginHandler(req, res, next) {
+  try {
+    const parsed = googleLoginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid Google login payload' });
+    }
+
+    const { googleId, email, name } = await exchangeGoogleCode({
+      code: parsed.data.code,
+      codeVerifier: parsed.data.codeVerifier,
+    });
+
+    const { user } = await findOrCreateGoogleUser({ googleId, email, name });
+    const { csrfToken } = issueAuthSession(res, user);
+
+    let hospital = null;
+    if (user.hospital_id) {
+      hospital = await Hospital.findById(user.hospital_id).select('name slug status').lean();
+    }
+
+    res.json({
+      ok: true,
+      message: 'Google login successful',
+      csrfToken,
+      user: sanitizeUser(user, hospital),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getGoogleAuthUrlHandler(_req, res, next) {
+  try {
+    const { authUrl, codeVerifier, state } = createGoogleAuthRequest();
+    res.json({
+      ok: true,
+      authUrl,
+      codeVerifier,
+      state,
+    });
   } catch (err) {
     next(err);
   }

@@ -18,3 +18,5 @@ export { default as AuditLog } from './AuditLog.js';
 export { default as Announcement } from './Announcement.js';
 export { default as Setting } from './Setting.js';
 export { default as MockMessage } from './MockMessage.js';
+export { default as HospitalIntegration } from './HospitalIntegration.js';
+export { default as SyncJobRun } from './SyncJobRun.js';

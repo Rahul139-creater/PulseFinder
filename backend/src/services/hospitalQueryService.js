@@ -11,6 +11,10 @@ import {
   City,
 } from '../models/index.js';
 import { env } from '../config/env.js';
+import {
+  geocodeIndianPincode,
+  ensureNearbyHospitalsDiscovered,
+} from './hospitalSyncService.js';
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -50,6 +54,10 @@ export async function resolveCoordinates({ lat, lng, pincode }) {
         lat: hospitalByPin.location.coordinates[1],
         label: `Pincode ${cleanPin}`,
       };
+    }
+    if (env.nodeEnv !== 'test') {
+      const geoPin = await geocodeIndianPincode(cleanPin);
+      if (geoPin) return geoPin;
     }
   }
   return { lng: env.city.lng, lat: env.city.lat, label: env.city.name };
@@ -213,6 +221,13 @@ export async function searchNearbyHospitals(params) {
   } = params;
 
   const coords = await resolveCoordinates({ lat, lng, pincode });
+  if (!q) {
+    await ensureNearbyHospitalsDiscovered({
+      lat: coords.lat,
+      lng: coords.lng,
+      radiusKm: Math.max(Number(radius), 25),
+    });
+  }
   // When searching by name/text, search city-wide (50 km) unless radius is larger
   const effectiveRadiusKm = q ? Math.max(Number(radius), 50) : Number(radius);
   const maxDistanceMeters = effectiveRadiusKm * 1000;

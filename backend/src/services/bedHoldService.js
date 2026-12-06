@@ -16,7 +16,7 @@ export async function sendEmailOrPhoneOtp(target) {
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-  await MockMessage.create({
+  const otpDoc = await MockMessage.create({
     channel: 'otp',
     to: cleanTarget,
     body: `PulseFinder verification OTP: ${otp}. Valid for 10 minutes.`,
@@ -57,7 +57,7 @@ export async function sendEmailOrPhoneOtp(target) {
     console.log(`[OTP] To: ${cleanTarget} | OTP: ${otp} (Set SMTP_USER & SMTP_PASS in .env for real email delivery)`);
   }
 
-  return { otp, expiresAt, emailSent };
+  return { otp, expiresAt, emailSent, otpId: otpDoc._id.toString() };
 }
 
 export async function verifyMockOtp(target, otp) {

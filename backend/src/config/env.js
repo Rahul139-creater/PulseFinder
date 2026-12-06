@@ -35,4 +35,15 @@ export const env = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@pulsefinder.app',
   },
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    callbackUrl: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback',
+  },
+  sync: {
+    autoSyncEnabled: process.env.ENABLE_AUTO_HOSPITAL_SYNC !== 'false',
+    hospitalSyncCron: process.env.HOSPITAL_SYNC_CRON || '0 3 * * *',
+    staleCheckCron: process.env.STALE_CHECK_CRON || '0 */2 * * *',
+    staleHoursThreshold: Number(process.env.STALE_HOURS_THRESHOLD) || 6,
+  },
 };

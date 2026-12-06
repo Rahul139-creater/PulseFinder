@@ -39,9 +39,32 @@ async function start() {
     console.warn('[DB] MONGODB_URI not set in .env — running without DB connection');
   }
 
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(
+        `[API] Port ${env.port} is already in use. Stop the existing process on port ${env.port} or change PORT in .env.`
+      );
+      process.exit(1);
+    }
+    throw err;
+  });
+
   server.listen(env.port, () => {
     console.log(`[API] PulseFinder server listening on http://localhost:${env.port}`);
   });
 }
+
+function shutdown(signal) {
+  console.log(`[API] Received ${signal}, shutting down...`);
+  io.close(() => {
+    server.close(() => {
+      process.exit(0);
+    });
+  });
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 start();
