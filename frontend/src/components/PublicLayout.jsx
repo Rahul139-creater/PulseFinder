@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertOctagon, MapPin, Navigation, Megaphone } from 'lucide-react';
+import { AlertOctagon, MapPin, Navigation, Megaphone, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import api from '../services/api';
@@ -54,6 +54,8 @@ export default function PublicLayout({ children }) {
   const [pinInput, setPinInput] = useState('');
   const [disaster, setDisaster] = useState({ enabled: false, pincode: '', area: '', lat: null, lng: null });
   const [announcements, setAnnouncements] = useState([]);
+  const [annIndex, setAnnIndex] = useState(0);
+  const [annDismissed, setAnnDismissed] = useState(false);
 
   useEffect(() => {
     api
@@ -89,6 +91,8 @@ export default function PublicLayout({ children }) {
     function onAnnouncement(payload) {
       if (Array.isArray(payload?.announcements)) {
         setAnnouncements(payload.announcements);
+        setAnnIndex(0);
+        setAnnDismissed(false);
       }
     }
     socket.on('disaster:mode', onDisaster);
@@ -125,14 +129,63 @@ export default function PublicLayout({ children }) {
       )}
 
       {/* Global Public Announcements (visible to all users across all pincodes & areas) */}
-      {announcements.length > 0 && (
-        <div className="bg-blue-50 border-b border-blue-200 px-4 py-2.5 text-center text-xs sm:text-sm font-semibold text-slate-800 flex items-center justify-center gap-2">
-          <Megaphone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-          <span>
-            {i18n.language === 'hi'
-              ? announcements[0].text_hi || announcements[0].text_en
-              : announcements[0].text_en}
-          </span>
+      {announcements.length > 0 && !annDismissed && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B2259] via-[#1D4ED8] to-[#2563EB] text-white px-4 py-3 shadow-md shadow-blue-900/15 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                <Megaphone className="w-4 h-4 text-sky-200 animate-pulse" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-extrabold uppercase tracking-wider text-sky-100 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span>{t('public_notice_badge')}</span>
+                </span>
+                <p className="text-xs sm:text-sm font-medium text-white leading-snug">
+                  {i18n.language === 'hi'
+                    ? announcements[annIndex % announcements.length]?.text_hi ||
+                      announcements[annIndex % announcements.length]?.text_en
+                    : announcements[annIndex % announcements.length]?.text_en}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {announcements.length > 1 && (
+                <div className="flex items-center gap-1 mr-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAnnIndex((i) => (i - 1 + announcements.length) % announcements.length)
+                    }
+                    aria-label="Previous announcement"
+                    className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-[11px] font-mono text-sky-100 px-1">
+                    {(annIndex % announcements.length) + 1}/{announcements.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAnnIndex((i) => (i + 1) % announcements.length)}
+                    aria-label="Next announcement"
+                    className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setAnnDismissed(true)}
+                aria-label={t('close')}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 hover:text-white transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

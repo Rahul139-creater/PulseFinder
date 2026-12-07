@@ -355,5 +355,6 @@
   "reg_hosp_file_too_large": "File exceeds 2 MB limit.",
   "reg_hosp_doc_required": "Please upload your official hospital registration document.",
   "reg_hosp_success": "Document verified! Your request has been submitted for Super Admin approval.",
-  "reg_hosp_failed": "Document verification failed — request cancelled."
+  "reg_hosp_failed": "Document verification failed — request cancelled.",
+  "public_notice_badge": "Public Notice"
 }
