@@ -15,6 +15,7 @@ import {
   UserPlus,
   User,
   LogOut,
+  Building2,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -82,6 +83,7 @@ export default function Navbar() {
   const navLinks = [
     { to: '/search', label: t('nav_find_hospitals') },
     { to: '/blood', label: t('nav_blood_search') },
+    ...(user ? [{ to: '/register-hospital', label: t('nav_add_hospital'), isHospitalAdd: true }] : []),
     { to: '/sos', label: t('nav_sos'), urgent: true },
   ];
 
@@ -121,7 +123,13 @@ export default function Navbar() {
                     link.urgent && 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-100',
                   )}
                 >
-                  {link.urgent ? <Zap className="w-4 h-4" /> : <Navigation className="w-4 h-4" />}
+                  {link.urgent ? (
+                    <Zap className="w-4 h-4" />
+                  ) : link.isHospitalAdd ? (
+                    <Building2 className="w-4 h-4" />
+                  ) : (
+                    <Navigation className="w-4 h-4" />
+                  )}
                   <span>{link.label}</span>
                 </Link>
               ))}
@@ -318,7 +326,13 @@ export default function Navbar() {
                         : 'text-slate-800 hover:bg-slate-50',
                   )}
                 >
-                  {link.urgent ? <Zap className="w-4 h-4" /> : <Navigation className="w-4 h-4" />}
+                  {link.urgent ? (
+                    <Zap className="w-4 h-4" />
+                  ) : link.isHospitalAdd ? (
+                    <Building2 className="w-4 h-4" />
+                  ) : (
+                    <Navigation className="w-4 h-4" />
+                  )}
                   <span>{link.label}</span>
                 </Link>
               ))}

@@ -57,7 +57,7 @@ const cityCreateSchema = z.object({
 
 const announcementSchema = z.object({
   text_en: z.string().trim().min(3).max(400),
-  text_hi: z.string().trim().min(3).max(400),
+  text_hi: z.string().trim().max(400).optional().default(''),
   active: z.boolean().default(true),
 });
 
@@ -198,10 +198,33 @@ export async function listSuperHospitalsHandler(req, res, next) {
       filter.name = { $regex: String(req.query.q).trim(), $options: 'i' };
     }
     const hospitals = await Hospital.find(filter)
+      .select('-verification_doc.data_url')
       .populate('city_id', 'name state')
+      .populate('submitted_by', 'name email phone role')
       .sort({ createdAt: -1 })
       .lean();
     res.json({ hospitals });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSuperHospitalDocumentHandler(req, res, next) {
+  try {
+    const hospital = await Hospital.findById(req.params.id)
+      .select('name registration_number verification_doc submitted_by')
+      .populate('submitted_by', 'name email phone')
+      .lean();
+    if (!hospital) return res.status(404).json({ error: 'Hospital not found' });
+    if (!hospital.verification_doc?.data_url) {
+      return res.status(404).json({ error: 'No verification document attached for this hospital' });
+    }
+    res.json({
+      hospital_name: hospital.name,
+      registration_number: hospital.registration_number,
+      submitted_by: hospital.submitted_by,
+      verification_doc: hospital.verification_doc,
+    });
   } catch (err) {
     next(err);
   }
@@ -258,6 +281,14 @@ export async function patchSuperHospitalStatusHandler(req, res, next) {
       { $set: { status: parsed.data.status } },
       { new: true }
     ).lean();
+
+    // If approved and submitted by a PUBLIC_USER, promote them to HOSPITAL_ADMIN for this hospital
+    if (parsed.data.status === 'approved' && hospital.submitted_by) {
+      await User.updateOne(
+        { _id: hospital.submitted_by, role: 'PUBLIC_USER' },
+        { $set: { role: 'HOSPITAL_ADMIN', hospital_id: hospital._id } }
+      );
+    }
 
     await logAudit({
       actorId: req.user._id,
@@ -490,9 +521,18 @@ export async function createAnnouncementHandler(req, res, next) {
   try {
     const parsed = announcementSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Invalid announcement' });
+      return res.status(400).json({ error: 'Announcement text must be at least 3 characters' });
     }
-    const announcement = await Announcement.create(parsed.data);
+    const payload = {
+      text_en: parsed.data.text_en,
+      text_hi: parsed.data.text_hi?.trim() || parsed.data.text_en,
+      active: parsed.data.active,
+    };
+    const announcement = await Announcement.create(payload);
+    const activeAnnouncements = await Announcement.find({ active: true })
+      .sort({ createdAt: -1 })
+      .lean();
+    emitEvent('announcement:updated', { announcements: activeAnnouncements });
     res.status(201).json({ announcement });
   } catch (err) {
     next(err);
@@ -502,6 +542,10 @@ export async function createAnnouncementHandler(req, res, next) {
 export async function deleteAnnouncementHandler(req, res, next) {
   try {
     await Announcement.findByIdAndDelete(req.params.id);
+    const activeAnnouncements = await Announcement.find({ active: true })
+      .sort({ createdAt: -1 })
+      .lean();
+    emitEvent('announcement:updated', { announcements: activeAnnouncements });
     res.json({ ok: true });
   } catch (err) {
     next(err);

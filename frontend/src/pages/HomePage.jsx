@@ -13,7 +13,6 @@ import {
   Baby,
   Stethoscope,
   Flame,
-  Megaphone,
   ChevronRight,
   Ambulance,
   Activity,
@@ -27,7 +26,7 @@ import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import { useLocationContext } from '../context/LocationContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { fetchPublicMeta, fetchHospitalSuggestions } from '../services/publicApi';
+import { fetchHospitalSuggestions } from '../services/publicApi';
 import ThreeJsHero from '../components/ThreeJsHero';
 
 const EMERGENCY_TILES = [
@@ -45,7 +44,6 @@ export default function HomePage() {
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggest, setShowSuggest] = useState(false);
-  const [announcements, setAnnouncements] = useState([]);
   const navigate = useNavigate();
   const { setPincodeLocation } = useLocationContext();
   const { listening, startListening } = useVoiceSearch((text) => {
@@ -59,12 +57,6 @@ export default function HomePage() {
     setQuery(text);
     navigate(`/search?q=${encodeURIComponent(text)}`);
   });
-
-  useEffect(() => {
-    fetchPublicMeta()
-      .then((data) => setAnnouncements(data.announcements || []))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     const clean = query.trim();
@@ -100,24 +92,6 @@ export default function HomePage() {
     <div className="space-y-8 pb-8">
       {/* Hero Section */}
       <ThreeJsHero onStartSOS={() => navigate('/sos')} />
-
-      {/* Announcement Banner */}
-      {announcements.length > 0 && (
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-blue-50/90 border border-blue-200 rounded-2xl p-4 flex items-start gap-3 text-sm text-slate-800 shadow-sm"
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-              <Megaphone className="w-4 h-4" />
-            </div>
-            <p className="pt-1 font-medium">
-              {i18n.language === 'hi' ? announcements[0].text_hi : announcements[0].text_en}
-            </p>
-          </motion.div>
-        </div>
-      )}
 
       {/* Live Stats Row */}
       <section className="max-w-7xl mx-auto">

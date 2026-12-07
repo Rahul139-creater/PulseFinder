@@ -35,7 +35,12 @@ import {
   getAmbulanceByIdHandler,
   getDisasterBoardHandler,
 } from '../controllers/phase6Controller.js';
-import { publicPostLimiter } from '../middleware/authMiddleware.js';
+import {
+  postHospitalRequestHandler,
+  getMyHospitalRequestsHandler,
+  verifyRegistryLookupHandler,
+} from '../controllers/hospitalRegistrationController.js';
+import { publicPostLimiter, requireAuth, verifyCsrf } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
@@ -44,6 +49,9 @@ router.get('/public/pincode/:pincode', getPincodeLookupHandler);
 router.get('/public/dev-inbox', getDevInboxHandler);
 router.get('/hospitals/suggest', getSuggestHospitalsHandler);
 router.get('/hospitals/nearby', getNearbyHospitalsHandler);
+router.get('/hospitals/my-requests', requireAuth, getMyHospitalRequestsHandler);
+router.get('/hospitals/verify-registry', requireAuth, verifyRegistryLookupHandler);
+router.post('/hospitals/request-listing', requireAuth, verifyCsrf, publicPostLimiter, postHospitalRequestHandler);
 router.get('/hospitals/:slug', getHospitalDetailHandler);
 router.post('/sos', postSosHandler);
 router.get('/blood/search', getBloodSearchHandler);

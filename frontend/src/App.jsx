@@ -23,6 +23,7 @@ import DevInboxPage from './pages/DevInboxPage';
 import DonatePage from './pages/DonatePage';
 import AmbulanceTrackPage from './pages/AmbulanceTrackPage';
 import DisasterBoardPage from './pages/DisasterBoardPage';
+import RegisterHospitalPage from './pages/RegisterHospitalPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 import HospitalOverviewPage from './pages/hospital/HospitalOverviewPage';
@@ -140,6 +141,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <AccountPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/register-hospital"
+                  element={
+                    <ProtectedRoute>
+                      <RegisterHospitalPage />
                     </ProtectedRoute>
                   }
                 />

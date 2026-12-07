@@ -9,6 +9,7 @@ import {
   Plus,
   X,
   History,
+  FileText,
 } from 'lucide-react';
 import api from '../../services/api';
 
@@ -44,6 +45,20 @@ export default function SuperHospitalsPage() {
   const [form, setForm] = useState(EMPTY_HOSPITAL);
   const [creating, setCreating] = useState(false);
   const [createErr, setCreateErr] = useState('');
+  const [docPreview, setDocPreview] = useState(null);
+  const [docLoading, setDocLoading] = useState(false);
+
+  async function openDocPreview(hospitalId) {
+    setDocLoading(true);
+    try {
+      const { data } = await api.get(`/super/hospitals/${hospitalId}/document`);
+      setDocPreview({ ...data, hospitalId });
+    } catch (err) {
+      alert(err.response?.data?.error || 'Could not load verification document');
+    } finally {
+      setDocLoading(false);
+    }
+  }
 
   async function load() {
     const params = {};
@@ -315,6 +330,12 @@ export default function SuperHospitalsPage() {
                   <div className="text-xs text-slate-500">
                     {h.address} ({h.pincode})
                   </div>
+                  {h.registration_number && (
+                    <div className="text-[11px] font-mono text-blue-700 mt-0.5">
+                      Reg: {h.registration_number}
+                      {h.submitted_by?.email ? ` • by ${h.submitted_by.email}` : ''}
+                    </div>
+                  )}
                 </td>
                 <td className="p-3.5 text-xs text-slate-600">{h.city_id?.name || '-'}</td>
                 <td className="p-3.5">
@@ -341,6 +362,17 @@ export default function SuperHospitalsPage() {
                 <td className="p-3.5 font-semibold">{h.trust_score}</td>
                 <td className="p-3.5">
                   <div className="flex justify-end gap-2">
+                    {h.verification_doc?.file_name && (
+                      <button
+                        type="button"
+                        disabled={docLoading}
+                        onClick={() => openDocPreview(h._id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-[#1D4ED8] border border-blue-200 text-xs font-semibold flex items-center gap-1 hover:bg-blue-100"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>View Doc</span>
+                      </button>
+                    )}
                     {h.status !== 'approved' && (
                       <button
                         type="button"
@@ -520,6 +552,83 @@ export default function SuperHospitalsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Verification Document Preview Modal */}
+      {docPreview && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Verification Document — {docPreview.hospital_name}
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Reg No: <strong className="font-mono">{docPreview.registration_number}</strong>
+                  {docPreview.submitted_by?.email
+                    ? ` • Submitted by ${docPreview.submitted_by.name} (${docPreview.submitted_by.email})`
+                    : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDocPreview(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {docPreview.verification_doc?.verified_checks?.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {docPreview.verification_doc.verified_checks.map((chk) => (
+                  <span
+                    key={chk}
+                    className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#15803D] border border-emerald-200 text-xs font-semibold"
+                  >
+                    ✓ {chk}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-100 h-96 flex items-center justify-center">
+              {docPreview.verification_doc?.mime_type === 'application/pdf' ? (
+                <iframe
+                  src={docPreview.verification_doc.data_url}
+                  title="Hospital Verification PDF"
+                  className="w-full h-full"
+                />
+              ) : (
+                <img
+                  src={docPreview.verification_doc?.data_url}
+                  alt="Hospital Verification Certificate"
+                  className="max-h-full max-w-full object-contain"
+                />
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDocPreview(null)}
+                className="min-h-10 px-4 rounded-xl border border-slate-300 text-sm font-semibold"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await changeStatus(docPreview.hospitalId, 'approved');
+                  setDocPreview(null);
+                }}
+                className="min-h-10 px-5 rounded-xl bg-[#15803D] text-white text-sm font-bold"
+              >
+                Approve Hospital
+              </button>
+            </div>
           </div>
         </div>
       )}

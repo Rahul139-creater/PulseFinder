@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertOctagon, MapPin, Navigation } from 'lucide-react';
+import { AlertOctagon, MapPin, Navigation, Megaphone } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import api from '../services/api';
@@ -40,7 +40,7 @@ function isDisasterInUserArea(location, disaster) {
 }
 
 export default function PublicLayout({ children }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const socket = useSocket();
   const {
     location,
@@ -53,6 +53,7 @@ export default function PublicLayout({ children }) {
   } = useLocationContext();
   const [pinInput, setPinInput] = useState('');
   const [disaster, setDisaster] = useState({ enabled: false, pincode: '', area: '', lat: null, lng: null });
+  const [announcements, setAnnouncements] = useState([]);
 
   useEffect(() => {
     api
@@ -67,6 +68,11 @@ export default function PublicLayout({ children }) {
         })
       )
       .catch(() => {});
+
+    api
+      .get('/public/meta')
+      .then((res) => setAnnouncements(res.data?.announcements || []))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -80,8 +86,17 @@ export default function PublicLayout({ children }) {
         lng: payload?.lng ?? null,
       });
     }
+    function onAnnouncement(payload) {
+      if (Array.isArray(payload?.announcements)) {
+        setAnnouncements(payload.announcements);
+      }
+    }
     socket.on('disaster:mode', onDisaster);
-    return () => socket.off('disaster:mode', onDisaster);
+    socket.on('announcement:updated', onAnnouncement);
+    return () => {
+      socket.off('disaster:mode', onDisaster);
+      socket.off('announcement:updated', onAnnouncement);
+    };
   }, [socket]);
 
   const showDisasterBanner = isDisasterInUserArea(location, disaster);
@@ -106,6 +121,18 @@ export default function PublicLayout({ children }) {
           >
             {t('open_capacity_board')}
           </Link>
+        </div>
+      )}
+
+      {/* Global Public Announcements (visible to all users across all pincodes & areas) */}
+      {announcements.length > 0 && (
+        <div className="bg-blue-50 border-b border-blue-200 px-4 py-2.5 text-center text-xs sm:text-sm font-semibold text-slate-800 flex items-center justify-center gap-2">
+          <Megaphone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+          <span>
+            {i18n.language === 'hi'
+              ? announcements[0].text_hi || announcements[0].text_en
+              : announcements[0].text_en}
+          </span>
         </div>
       )}
 

@@ -28,6 +28,15 @@ const hospitalSchema = new mongoose.Schema(
     external_source: { type: String, trim: true, default: null },
     external_id: { type: String, trim: true, default: null },
     last_synced_at: { type: Date, default: null },
+    registration_number: { type: String, trim: true, uppercase: true, default: null },
+    submitted_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    verification_doc: {
+      file_name: { type: String, default: null },
+      mime_type: { type: String, default: null },
+      size_bytes: { type: Number, default: 0 },
+      data_url: { type: String, default: null },
+      verified_checks: { type: [String], default: [] },
+    },
   },
   { timestamps: true }
 );
@@ -35,6 +44,15 @@ const hospitalSchema = new mongoose.Schema(
 hospitalSchema.index({ location: '2dsphere' });
 hospitalSchema.index({ city_id: 1, status: 1 });
 hospitalSchema.index({ pincode: 1, status: 1 });
+hospitalSchema.index(
+  { registration_number: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      registration_number: { $type: 'string' },
+    },
+  }
+);
 hospitalSchema.index(
   { external_source: 1, external_id: 1 },
   {

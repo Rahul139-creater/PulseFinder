@@ -7,6 +7,9 @@ export default function SuperSettingsPage() {
   const [announcements, setAnnouncements] = useState([]);
   const [textEn, setTextEn] = useState('');
   const [textHi, setTextHi] = useState('');
+  const [annMsg, setAnnMsg] = useState('');
+  const [annErr, setAnnErr] = useState('');
+  const [publishingAnn, setPublishingAnn] = useState(false);
 
   const [config, setConfig] = useState({
     auto_sync_enabled: true,
@@ -84,10 +87,24 @@ export default function SuperSettingsPage() {
 
   async function handleAdd(e) {
     e.preventDefault();
-    await api.post('/super/announcements', { text_en: textEn, text_hi: textHi, active: true });
-    setTextEn('');
-    setTextHi('');
-    await load();
+    setAnnMsg('');
+    setAnnErr('');
+    setPublishingAnn(true);
+    try {
+      await api.post('/super/announcements', {
+        text_en: textEn.trim(),
+        text_hi: textHi.trim() || textEn.trim(),
+        active: true,
+      });
+      setTextEn('');
+      setTextHi('');
+      setAnnMsg('Announcement published live to all users across India!');
+      await load();
+    } catch (err) {
+      setAnnErr(err.response?.data?.error || 'Failed to publish announcement');
+    } finally {
+      setPublishingAnn(false);
+    }
   }
 
   async function handleDelete(id) {
@@ -307,29 +324,40 @@ export default function SuperSettingsPage() {
         onSubmit={handleAdd}
         className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm"
       >
-        <h2 className="font-bold text-slate-900">New Public Announcement</h2>
+        <h2 className="font-bold text-slate-900">New Public Announcement (All Users &amp; Pincodes)</h2>
+        {annMsg && (
+          <div className="bg-emerald-50 border border-emerald-200 text-[#15803D] rounded-xl px-3.5 py-2 text-xs font-semibold">
+            {annMsg}
+          </div>
+        )}
+        {annErr && (
+          <div className="bg-red-50 border border-red-200 text-[#DC2626] rounded-xl px-3.5 py-2 text-xs font-semibold">
+            {annErr}
+          </div>
+        )}
         <input
           type="text"
           required
+          minLength={3}
           value={textEn}
           onChange={(e) => setTextEn(e.target.value)}
-          placeholder="Announcement in English"
+          placeholder="Announcement in English (required)"
           className="w-full min-h-10 px-3 rounded-xl border border-slate-300 text-sm"
         />
         <input
           type="text"
-          required
           value={textHi}
           onChange={(e) => setTextHi(e.target.value)}
-          placeholder="Announcement in Hindi"
+          placeholder="Announcement in Hindi (optional — defaults to English if blank)"
           className="w-full min-h-10 px-3 rounded-xl border border-slate-300 text-sm"
         />
         <button
           type="submit"
-          className="min-h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-1.5"
+          disabled={publishingAnn}
+          className="min-h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-1.5 disabled:opacity-60"
         >
           <Plus className="w-4 h-4" />
-          <span>Publish Announcement</span>
+          <span>{publishingAnn ? 'Publishing...' : 'Publish Announcement'}</span>
         </button>
       </form>
 

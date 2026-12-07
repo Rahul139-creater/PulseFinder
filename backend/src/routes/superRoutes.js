@@ -4,6 +4,7 @@ import {
   getSuperHealthHandler,
   listSuperHospitalsHandler,
   createSuperHospitalHandler,
+  getSuperHospitalDocumentHandler,
   patchSuperHospitalStatusHandler,
   deleteSuperHospitalHandler,
   listSuperUsersHandler,
@@ -35,6 +36,7 @@ router.use('/super', requireAuth, requireRole('SUPER_ADMIN'), verifyCsrf);
 router.get('/super/health', getSuperHealthHandler);
 router.get('/super/hospitals', listSuperHospitalsHandler);
 router.post('/super/hospitals', createSuperHospitalHandler);
+router.get('/super/hospitals/:id/document', getSuperHospitalDocumentHandler);
 router.patch('/super/hospitals/:id/status', patchSuperHospitalStatusHandler);
 router.post('/super/hospitals/:id/remind', remindHospitalHandler);
 router.delete('/super/hospitals/:id', deleteSuperHospitalHandler);
