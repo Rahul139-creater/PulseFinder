@@ -8,8 +8,7 @@
     "start": "node src/server.js",
     "seed": "node src/seed/seed.js",
     "sync:hospitals": "node src/seed/syncHospitals.js",
-    "test": "vitest run --no-file-parallelism --testTimeout=30000",
-    "build": "npm run build"
+    "test": "vitest run --no-file-parallelism --testTimeout=30000"
   },
   "dependencies": {
     "arctic": "^3.7.0",
