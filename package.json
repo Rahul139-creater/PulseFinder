@@ -10,6 +10,7 @@
     "test": "npm test --prefix backend && npm test --prefix frontend"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "concurrently": "^9.1.2"
   }
 }
